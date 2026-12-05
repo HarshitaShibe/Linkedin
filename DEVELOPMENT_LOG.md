@@ -31,3 +31,35 @@ See TEST_REPORT.md — all suites green (typecheck, lint, 32 unit, 18 integratio
 
 ### Next recommended steps
 See PROJECT_STATUS.md › Prioritised task list.
+
+## Session 2 — 2026-12-05
+
+**Goal:** finish the privacy and security work and build the Chrome extension (phase 3).
+
+### Completed
+- Password reset E2E via Mailpit (reset flow now verified, not just implemented).
+- Data export (CSV/JSON, `/api/export`) and self-service account deletion (`delete_my_account()`), both in Settings.
+- Content-Security-Policy with a per-request nonce generated in `proxy.ts` (`'strict-dynamic'`), nonce passed to next-themes' inline script.
+- Personal API tokens (`api_tokens`, hashed, revocable, max 10) and token-authenticated SECURITY DEFINER functions; `/api/v1/me`, `/api/v1/posts/lookup`, `/api/v1/posts`.
+- `/extension/connect` page (allow-listed extension IDs) and Settings → Browser extension token management.
+- MV3 extension in `extension/`: popup (connect / form / duplicate / not-a-post / saved / error), context menu, Alt+Shift+S, fixed dev ID via manifest `key`, icons.
+- `npm run db:types` made safe (`scripts/gen-db-types.mjs`); `.gitattributes` for LF line endings.
+
+### Files created
+- `supabase/migrations/20261206000001_account_deletion.sql`, `…000002_api_tokens.sql`
+- `web/src/lib/{export,csp,extension}.ts`, `web/src/server/api-v1.ts`, `web/src/server/actions/tokens.ts`
+- `web/src/app/api/export/route.ts`, `web/src/app/api/v1/**`, `web/src/app/(app)/extension/connect/page.tsx`
+- `web/src/components/app/{api-tokens,connect-extension}.tsx`
+- `web/src/lib/{export,csp}.test.ts`, `web/tests/integration/api-tokens.test.ts`, `web/tests/e2e/{password-reset,account,security,extension}.spec.ts`
+- `extension/**` (manifest, background, popup, api client, config, icons, README)
+
+### Tests executed
+Typecheck, lint, 38 unit, 29 integration, production build, 9/9 E2E against `next start` (see TEST_REPORT.md).
+
+### Issues hit
+- Docker Desktop stale sockets again at session start (same fix as session 1).
+- Playwright's bundled Chromium (chromium-1255) won't launch on this Windows Insider build ("side-by-side configuration is incorrect", even after reinstalling). The headless shell used by the other specs works. The extension spec can run on installed Edge via `E2E_EXTENSION_CHANNEL=msedge`; CI keeps the bundled Chromium.
+- `com.docker.backend` also listens on 127.0.0.1:3100. Next listens on localhost too and E2E works, but I now check that a process is `node` before stopping anything.
+
+### Next recommended steps
+See PROJECT_STATUS.md › Prioritised task list.

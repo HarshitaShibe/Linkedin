@@ -94,10 +94,39 @@ All app routes are dynamic and per-user. Next 16's Cache Components is **off** (
 
 ## Security headers
 
-`next.config.ts` sets HSTS, `X-Frame-Options: DENY`, `nosniff`, strict referrer policy and a restrictive Permissions-Policy. A CSP is a pending task (see PROJECT_STATUS).
+`next.config.ts` sets HSTS, `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy and a restrictive Permissions-Policy.
 
-## Chrome extension (Phase 2 — design only)
+**CSP (D-016):**
+- `proxy.ts` generates a nonce per request and sends `script-src 'self' 'nonce-…' 'strict-dynamic'`.
+- `connect-src` allows only self and the Supabase origin; `frame-ancestors`, `object-src` and `frame-src` are `'none'`.
+- The root layout reads the nonce from the `x-nonce` request header and gives it to next-themes' inline script.
 
-- Manifest V3, `activeTab` permission only (reads the active tab URL when the user clicks the action; no host permissions on linkedin.com, no content scripts, no cookies).
-- Auth: user creates a **personal access token** in Settings (stored hashed in a new `api_tokens` table); the extension stores it in `chrome.storage.local`. Calls `POST /api/v1/posts` with `Authorization: Bearer`. The API route resolves the token server-side and performs the insert under that user's identity (RPC that checks the token hash) — still no service-role key in the request path.
-- The same `parseLinkedInUrl` module is shared for validation/duplicates.
+## Data export and account deletion
+
+- `GET /api/export?format=csv|json` (session only, rate-limited 10 per 10 min) streams the user's posts, collections and tags, read in batches of 1000 under RLS.
+- `delete_my_account()` (SECURITY DEFINER, `auth.uid()` only) deletes the auth user. Every user-owned table cascades from `auth.users`.
+
+## Chrome extension (implemented: `extension/`, D-017/D-018)
+
+```
+popup / context menu ──Bearer psk_…──▶ /api/v1/* (Next.js route, publishable key, no session)
+                                          │ rpc
+                                          ▼
+                     api_library / api_find_post / api_save_post  (SECURITY DEFINER)
+                                          │ _api_user(token): sha256 → api_tokens → user_id
+                                          ▼
+                       rows WHERE user_id = token owner (composite FKs + CHECKs still apply)
+```
+
+- **Manifest V3:**
+  - Permissions are `activeTab` (the tab URL only, on click or shortcut), `storage` and `contextMenus`.
+  - Host permission only for the web app's origin. No content scripts, cookies or linkedin.com access.
+- **Connect:**
+  - `/extension/connect?ext=<id>` (signed in, allow-listed ID) calls `create_api_token`, then `chrome.runtime.sendMessage(id, {token, apiBase})`.
+  - The extension's background worker checks that the sender origin is in its allowlist and equals `apiBase`, then stores both in `chrome.storage.local`.
+- **API:**
+  - `GET /api/v1/me` returns the user, collections and tags for the popup.
+  - `GET /api/v1/posts/lookup?url=` validates with the shared `parseLinkedInUrl` and returns the suggested title and an existing duplicate.
+  - `POST /api/v1/posts` saves (201), or returns the existing post (200, `duplicate: true`).
+  - Errors map to 400/401/429.
+- **Tokens:** hashed with SHA-256, shown once, and listed/revoked in Settings → Browser extension. A revoked token gets a 401 response, and the popup then shows Connect again.

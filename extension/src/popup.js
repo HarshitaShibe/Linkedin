@@ -1,0 +1,157 @@
+import { ApiError, api } from "./api.js";
+import { DEFAULT_APP_ORIGIN } from "./config.js";
+
+const view = document.getElementById("view");
+const footer = document.getElementById("footer");
+const params = new URLSearchParams(location.search);
+if (params.get("window")) document.body.classList.add("window");
+
+function render(templateId, fill) {
+  const node = document.getElementById(templateId).content.cloneNode(true);
+  fill?.(node);
+  view.replaceChildren(node);
+}
+
+const slot = (root, name) => root.querySelector(`[data-slot="${name}"]`);
+
+async function getSession() {
+  const { token, apiBase } = await chrome.storage.local.get(["token", "apiBase"]);
+  return token && apiBase ? { token, apiBase } : null;
+}
+
+function showConnect() {
+  footer.hidden = true;
+  document.getElementById("open-library").hidden = true;
+  render("tpl-connect", (n) => {
+    n.querySelector('[data-action="connect"]').addEventListener("click", () => {
+      chrome.tabs.create({ url: `${DEFAULT_APP_ORIGIN}/extension/connect?ext=${chrome.runtime.id}` });
+      window.close();
+    });
+  });
+}
+
+function showError(message, retry) {
+  render("tpl-error", (n) => {
+    slot(n, "message").textContent = message;
+    n.querySelector('[data-action="retry"]').addEventListener("click", retry);
+  });
+}
+
+async function currentTabUrl() {
+  if (params.get("url")) return params.get("url");
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab?.url ?? "";
+}
+
+function showNotPost(session, reason) {
+  render("tpl-not-post", (n) => {
+    slot(n, "reason").textContent = reason;
+    const input = n.querySelector("#manual-url");
+    const go = () => input.value.trim() && start(session, input.value.trim());
+    n.querySelector('[data-action="check"]').addEventListener("click", go);
+    input.addEventListener("keydown", (e) => e.key === "Enter" && go());
+    queueMicrotask(() => input.focus());
+  });
+}
+
+function showForm(session, library, lookup) {
+  render("tpl-form", (n) => {
+    const form = n.querySelector("form");
+    slot(n, "url").textContent = lookup.url;
+    slot(n, "url").title = lookup.url;
+    form.title.value = lookup.suggestedTitle ?? "";
+    for (const c of library.collections) {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = `${c.icon ? c.icon + " " : ""}${c.name}`;
+      form.collection.append(opt);
+    }
+    const datalist = n.querySelector("#tag-options");
+    for (const t of library.tags) {
+      const opt = document.createElement("option");
+      opt.value = t.name;
+      datalist.append(opt);
+    }
+    chrome.storage.local.get("lastCollectionId").then(({ lastCollectionId }) => {
+      if (lastCollectionId && library.collections.some((c) => c.id === lastCollectionId)) form.collection.value = lastCollectionId;
+    });
+
+    const errorEl = slot(n, "error");
+    const submit = form.querySelector('button[type="submit"]');
+    form.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) form.requestSubmit();
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorEl.hidden = true;
+      const title = form.title.value.trim();
+      if (!title) {
+        errorEl.textContent = "Add a title.";
+        errorEl.hidden = false;
+        form.title.focus();
+        return;
+      }
+      const tags = [...new Set(form.tags.value.split(",").map((t) => t.trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 20);
+      submit.disabled = true;
+      submit.textContent = "Saving…";
+      try {
+        const { body } = await api(session, "/posts", {
+          method: "POST",
+          body: JSON.stringify({ url: lookup.url, title, notes: form.notes.value, collectionId: form.collection.value || null, tags }),
+        });
+        await chrome.storage.local.set({ lastCollectionId: form.collection.value || null });
+        render("tpl-saved", (s) => {
+          slot(s, "link").href = `${session.apiBase}/posts/${body.id}`;
+        });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return disconnect();
+        errorEl.textContent = err.message;
+        errorEl.hidden = false;
+        submit.disabled = false;
+        submit.textContent = "Save post";
+      }
+    });
+    queueMicrotask(() => form.title.select());
+  });
+}
+
+async function start(session, url) {
+  view.replaceChildren(Object.assign(document.createElement("p"), { className: "muted center", textContent: "Loading…" }));
+  try {
+    const [{ body: library }, { body: lookup }] = await Promise.all([
+      api(session, "/me"),
+      api(session, `/posts/lookup?url=${encodeURIComponent(url)}`),
+    ]);
+    footer.hidden = false;
+    document.getElementById("account").textContent = library.user?.email ?? "";
+    const lib = document.getElementById("open-library");
+    lib.href = `${session.apiBase}/dashboard`;
+    lib.target = "_blank";
+    lib.hidden = false;
+
+    if (!lookup.valid) return showNotPost(session, url ? lookup.message : "Open a LinkedIn post, or paste its link below.");
+    if (lookup.duplicate) {
+      return render("tpl-duplicate", (n) => {
+        slot(n, "title").textContent = lookup.duplicate.title;
+        slot(n, "link").href = `${session.apiBase}/posts/${lookup.duplicate.id}`;
+      });
+    }
+    showForm(session, library, lookup);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) return disconnect();
+    showError(err.message, () => start(session, url));
+  }
+}
+
+async function disconnect() {
+  await chrome.storage.local.remove(["token", "apiBase"]);
+  showConnect();
+}
+
+document.getElementById("disconnect").addEventListener("click", disconnect);
+
+(async () => {
+  const session = await getSession();
+  if (!session) return showConnect();
+  start(session, await currentTabUrl());
+})();

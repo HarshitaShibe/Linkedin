@@ -24,7 +24,7 @@ All runtime access uses the publishable key + user session, so RLS always applie
 The scaffold enables `cacheComponents`. Every page here is per-user and dynamic, so the extra Suspense/`use cache: private` choreography adds risk without benefit for an MVP. Revisit for the public landing page if performance requires.
 
 ### D-008 — Server Actions for mutations, typed results
-Writes go through `"use server"` actions returning `ActionResult` (`ok` / typed error code + field errors), never throwing to the client. A versioned REST API (`/api/v1`) will be added for the Chrome extension only.
+Writes go through `"use server"` actions returning `ActionResult` (`ok` / typed error code + field errors), never throwing to the client. A versioned REST API (`/api/v1`) exists for the Chrome extension only (D-017).
 
 ### D-009 — Postgres-backed rate limiting
 `consume_rate_limit()` (fixed window, per user+action) works across serverless instances with no extra infrastructure (no Redis/Upstash cost). Fails open on infra errors because RLS — not the limiter — is the security boundary. Supabase Auth applies its own rate limits to sign-in/sign-up/reset.
@@ -46,3 +46,18 @@ Gives focus trapping, Esc handling and inert background without a UI library; ke
 
 ### D-015 — Testing pyramid
 Unit (Vitest + Testing Library) for parsing/validation/components; **integration tests against a real local Supabase** for RLS (two real users through PostgREST); Playwright E2E for critical journeys including cross-user isolation through the UI.
+
+### D-016 — CSP with per-request nonces
+`proxy.ts` generates a 128-bit nonce per request and sets the CSP on both the request (so Next.js tags its own scripts) and the response. `script-src 'self' 'nonce-…' 'strict-dynamic'` (plus `'unsafe-eval'` in dev only). Styles use `'unsafe-inline'`: style injection is far lower risk and Tailwind/next-themes need it. Every page is dynamic anyway (D-007), so nonces cost nothing in caching.
+
+### D-017 — Extension auth: personal API tokens + SECURITY DEFINER functions
+The extension can't share the site's cookies safely, so it uses a revocable bearer token (`psk_` + 192 random bits). Only the SHA-256 hash is stored. `/api/v1` routes call Postgres functions with the publishable key; each function resolves the token to one user id and touches only that user's rows, so composite FKs and CHECK constraints still apply and no service-role key is needed (keeps D-006). Tokens are rate-limited and capped at 10 per user.
+
+### D-018 — Extension connect handshake
+Instead of copy-pasting tokens, `/extension/connect?ext=<id>` (signed-in) creates a token and sends it with `chrome.runtime.sendMessage` to an **allow-listed** extension ID (`NEXT_PUBLIC_EXTENSION_IDS`). The extension accepts it only from origins in its own allowlist and stores the issuing origin as the API base, so a token never goes anywhere else. The dev build has a fixed ID via the manifest `key`. Permissions are minimal: `activeTab`, `storage`, `contextMenus`; no content scripts and no access to linkedin.com (D-002).
+
+### D-019 — Extension E2E browser channel
+On this dev machine (Windows Insider build) Playwright's bundled Chromium won't launch, so the extension spec takes `E2E_EXTENSION_CHANNEL` (`msedge` locally). CI on Linux uses the default bundled Chromium. Edge is Chromium, so MV3 behaviour is the same.
+
+### D-020 — Export format
+CSV for spreadsheets (UTF-8 BOM, CRLF, RFC 4180 quoting, cells starting with `= + - @` prefixed with `'` to block formula injection) and JSON for a complete, re-importable copy. Session-only (not exposed to API tokens) and rate-limited.

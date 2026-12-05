@@ -1,40 +1,55 @@
 # Project status
 
-_Last updated: 2026-12-05 (session 1)_
+_Last updated: 2026-12-05 (session 2)_
 
-**Overall:** Phase 1 (Foundation) and Phase 2 (Core web app) are **implemented and tested locally**. Not deployed. Chrome extension not started.
+**Overall:** Phases 1–3 are **implemented and tested locally**: the web app, the token API and the Chrome/Edge MV3 extension. Not deployed. CI is written but has not run yet (no GitHub remote).
 
-## Nightly review — quick answers
+## Nightly review: quick answers
 
 | Check | Status |
 |---|---|
-| Does the app run locally? | ✅ `npx supabase start` → `cd web; npm run dev` (also `npm run build && npm start`) |
-| Is authentication working? | ✅ Email/password sign-up, sign-in, sign-out, protected routes (E2E-tested). Password reset implemented, **not yet E2E-tested**. Google OAuth implemented, **needs your Google credentials to test** |
-| Are migrations applied correctly? | ✅ 2 migrations apply cleanly on a fresh local Postgres 17; generated types match the DB |
-| Are RLS policies tested? | ✅ 18 integration tests with two real users through the real API |
-| Are completed features functional? | ✅ Verified end-to-end in a real browser (Playwright) — see TEST_REPORT |
-| Are tests passing? | ✅ 32 unit · 18 integration · 3 E2E (full workflow) · typecheck · lint · production build |
+| Does the app run locally? | ✅ `npx supabase start`, then `cd web; npm run dev` (also `npm run build && npm start`) |
+| Is authentication working? | ✅ Sign-up, sign-in, sign-out, protected routes and password reset (email link through Mailpit) are all E2E-tested. Google OAuth is implemented but **needs your Google credentials to test** |
+| Are migrations applied correctly? | ✅ 4 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
+| Are RLS policies tested? | ✅ 29 integration tests with real users through the real API (RLS, account deletion, API tokens) |
+| Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
+| Are tests passing? | ✅ 38 unit · 29 integration · 9 E2E (on the production build) · typecheck · lint · build |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
-| Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below — none block local development |
+| Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
 ## Roadmap
 
 | Phase | Status |
 |---|---|
-| 1. Foundation — architecture, schema, RLS, auth, structure | ✅ Done |
-| 2. Core SaaS — dashboard, save URL, collections, tags, notes, favorites, archive, search, filters, duplicates | ✅ Done |
-| 3. Chrome extension (MV3) | ⏳ Designed (ARCHITECTURE.md), not started |
-| 4. Production readiness — CI, headers, rate limits, logging done; CSP, monitoring, deploy pending | 🟡 Partial |
-| 5. Future — sharing, export, analytics, smart categorisation | ⏳ Not started |
+| 1. Foundation: architecture, schema, RLS, auth, structure | ✅ Done |
+| 2. Core SaaS: dashboard, save URL, collections, tags, notes, favorites, archive, search, filters, duplicates | ✅ Done |
+| 3. Chrome extension (MV3): token API + popup with collection/tags + context menu | ✅ Done (local; store listing pending a domain) |
+| 4. Production readiness: CI, headers, **CSP with nonces**, rate limits and logging are done; monitoring and deploy are pending | 🟡 Mostly done |
+| 5. Future: **export** and **account deletion** are done; sharing, analytics and smart categorisation are not started | 🟡 Started |
+
+## Session 2: what was added
+
+- **Password reset E2E**: forgot password → Mailpit email → link → new password → sign in. The response to an unknown email is neutral.
+- **Settings → Export your data** as CSV (spreadsheet-safe: BOM, CRLF, formula-injection guard) or JSON, via `/api/export` (session-only, rate-limited).
+- **Settings → Delete account**: type DELETE to confirm. `delete_my_account()` removes the user and everything they own (cascades).
+- **Content-Security-Policy with a per-request nonce** (`'strict-dynamic'`, no `unsafe-inline` scripts). E2E-checked to cause zero violations.
+- **Personal API tokens**: hashed (SHA-256), shown once, max 10 per user, revocable in Settings → Browser extension.
+- **`/api/v1`** (`me`, `posts/lookup`, `posts`): token-authenticated. Each call is authorised in Postgres by SECURITY DEFINER functions scoped to the token's owner. No service-role key.
+- **Extension** (`extension/`):
+  - Connects through `/extension/connect`, which works only for allow-listed extension IDs and binds the token to its origin.
+  - Popup: title, collection, tags, notes; duplicate detection across URL forms; explains non-post pages and accepts a pasted URL.
+  - Right-click "Save link / Save this post", Alt+Shift+S, Disconnect.
+  - Permissions: `activeTab`, `storage`, `contextMenus` only.
 
 ## Feature checklist
 
 **Authentication**
 - [x] Sign up / sign in / sign out (email + password)
 - [x] Google OAuth (code path implemented; untested without credentials)
-- [x] Password recovery (request link → callback → set new password) — implemented, manually unverified
+- [x] Password recovery (E2E-tested with Mailpit)
 - [x] Protected routes (proxy redirect + server-side `requireUser` + RLS)
 - [x] Per-user data isolation (RLS + composite FKs, tested)
+- [x] Account deletion
 
 **Dashboard** — [x] totals · [x] collections count · [x] recently saved · [x] favorites · [x] quick actions · [x] recently accessed collections
 
@@ -46,35 +61,39 @@ _Last updated: 2026-12-05 (session 1)_
 
 **Search & filter** — [x] title/notes/description/author search · [x] by collection · [x] by tags · [x] favorites · [x] sort: newest/oldest/title/custom/recently opened · [x] pagination (30/page)
 
-**Productivity** — [x] favorites · [x] archive + undo · [x] notes · [x] copy URL · [x] quick open · [x] keyboard shortcuts
+**Productivity** — [x] favorites · [x] archive + undo · [x] notes · [x] copy URL · [x] quick open · [x] keyboard shortcuts · [x] export CSV/JSON
+
+**Extension** — [x] detect current post URL (activeTab) · [x] save to account · [x] collection + tag selection · [x] success/duplicate/error states · [x] secure connect (hashed, revocable token; origin-bound) · [x] context menu · [x] keyboard shortcut
 
 **UX** — [x] light/dark/system · [x] responsive + mobile drawer · [x] skeletons · [x] empty states · [x] toasts · [x] accessible dialogs/forms · [x] error boundaries · [x] 404
 
-**Engineering** — [x] zod validation · [x] server-side authorization · [x] rate limiting · [x] structured logging · [x] migrations · [x] unit/integration/E2E tests · [x] CI workflow (written, **not yet run on GitHub** — no remote) · [x] security headers · [ ] CSP · [ ] error monitoring
+**Engineering** — [x] zod validation · [x] server-side authorization · [x] rate limiting · [x] structured logging · [x] migrations · [x] unit/integration/E2E tests · [x] CI workflow (written, **not yet run on GitHub**) · [x] security headers · [x] CSP · [ ] error monitoring
 
 ## Prioritised task list (next)
 
-1. **Push to GitHub** so CI runs (needs your repo — see below).
-2. E2E test for password reset via Mailpit; component tests for the post form.
-3. Content-Security-Policy with nonces.
-4. Account deletion + data export (JSON/CSV) in Settings — needed for a real SaaS / privacy.
-5. Bulk actions (multi-select move/tag/archive/delete).
-6. Chrome extension: `api_tokens` table + `/api/v1/posts` route + MV3 extension (popup: collection + tags).
-7. Deploy to Vercel + Supabase (after your go-ahead).
-8. "All of these tags" filter mode; collection drag-to-reorder.
+1. **Push to GitHub** so CI runs (needs your repo; see below).
+2. Deploy to Vercel + Supabase (after your go-ahead), then point the extension at the production origin (`extension/README.md` → "Before publishing").
+3. Bulk actions (multi-select move/tag/archive/delete).
+4. "All of these tags" filter mode; collection drag-to-reorder.
+5. Accessibility checks (axe) in E2E; Firefox/WebKit runs.
+6. Error monitoring (e.g. Sentry) once deployed. It needs an account, so it waits for your OK.
 
 ## Known issues / limitations
 
-- Multi-tag filter uses "any of" semantics (documented in UI).
+- The multi-tag filter uses "any of" semantics (documented in the UI).
 - Title suggestions for `/pulse/` articles can include the author's name (slug heuristic).
-- Custom ordering is per-page (move up/down within the visible page).
-- Privacy page is a draft.
-- Local dev only: Docker Desktop on this machine hit a stale-socket startup error twice (fixed by renaming `%LOCALAPPDATA%\Docker\run` and `%LOCALAPPDATA%\docker-secrets-engine`, then relaunching). If `supabase start` says it can't reach Docker, that's the fix.
+- Custom ordering is per page (move up/down within the visible page).
+- The privacy page is a draft.
+- The extension's toolbar-click path (activeTab reading the tab URL) is checked by hand only. E2E opens the popup with `?url=`, the same path the context menu uses.
+- Local machine only:
+  - Playwright's bundled Chromium won't start on this Windows Insider build, so the extension E2E runs here with `E2E_EXTENSION_CHANNEL=msedge`. CI on Linux uses the bundled Chromium.
+  - Docker Desktop sometimes needs its stale sockets cleared before it will start (see DEVELOPMENT_LOG).
 
 ## Decisions / credentials needed from you
 
-1. **Product name & domain** — "LinkedIn" can't be in a product name (trademark). Working name "Postshelf"; change in `web/src/lib/site.ts`. (D-010)
-2. **GitHub repository** — create an empty repo (private recommended) and tell me its URL; I'll push and CI will run.
-3. **Google OAuth** — a Google Cloud OAuth client (ID + secret) to test Google sign-in.
-4. **Deployment go-ahead** — Supabase + Vercel projects (free tiers OK). I won't create accounts or deploy without your explicit approval.
-5. **Email sending** — choose an SMTP provider for production auth emails (Resend/Postmark free tiers are fine).
+1. **Product name & domain**: "LinkedIn" can't be in a product name (trademark). The working name is "Postshelf"; change it in `web/src/lib/site.ts` and `extension/manifest.json`. (D-010)
+2. **GitHub repository**: create an empty repo (private recommended) and send me its URL. I'll push it, and CI will run.
+3. **Google OAuth**: a Google Cloud OAuth client (ID + secret), so I can test Google sign-in.
+4. **Deployment go-ahead**: Supabase + Vercel projects (free tiers are fine). I won't create accounts or deploy without your explicit approval.
+5. **Email sending**: an SMTP provider for production auth emails (the free tiers of Resend or Postmark are fine).
+6. **Chrome Web Store** (later): publishing needs a developer account (one-time $5 fee). That is your call.

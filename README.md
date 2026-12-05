@@ -15,7 +15,7 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 | [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) | Session-by-session log |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Production setup, deployment and security checklists |
 
-## Features (web MVP)
+## Features
 
 - **Auth:** email + password, Google sign-in, password reset, protected routes, per-user data isolation (Postgres RLS).
 - **Save posts:** paste any LinkedIn post/article URL → validated, normalised, **duplicate-checked live** (share links and feed links of the same post are recognised as one). Title suggested from the URL slug. Custom title, "why it's worth keeping", notes, author, collection, tags, favorite.
@@ -24,6 +24,12 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 - **Find things:** search titles, notes, descriptions and authors; filter by collection, tag, favorites, archive; sort by newest, oldest, title, custom order, recently opened.
 - **Productivity:** favorites, archive (with undo), copy link, open on LinkedIn (tracks "recently opened"), keyboard shortcuts (`N` save, `/` search).
 - **Dashboard:** totals, quick actions, recently saved, favorites, recent collections.
+- **Your data:** export everything as CSV or JSON, or delete your account and all its data from Settings.
+- **Browser extension (Chrome/Edge, MV3):**
+  - Save the post you're viewing with a title, collection, tags and notes, from the toolbar button, Alt+Shift+S or the right-click menu.
+  - Duplicates are recognised.
+  - It connects with one click through a revocable token and stores the link only. See [extension/README.md](extension/README.md).
+- **Security:** RLS everywhere, no service-role key at runtime, nonce-based Content-Security-Policy, rate limiting, hashed API tokens.
 - **UX:** light/dark/system themes, responsive layout with mobile drawer, skeleton loading states, empty states, toasts, accessible dialogs and forms.
 
 ## Tech stack
@@ -88,6 +94,16 @@ cd web; npm run db:types               # regenerate TypeScript types
 ```
 
 Never edit a migration that has been applied to production — add a new one.
+
+### Browser extension
+
+Load `extension/` unpacked in `chrome://extensions` or `edge://extensions` (Developer mode), click the toolbar icon, then **Connect**. Details are in [extension/README.md](extension/README.md). The extension E2E test loads it automatically. On machines where Playwright's bundled Chromium won't start, use installed Edge:
+
+```powershell
+cd web; $env:E2E_EXTENSION_CHANNEL="msedge"; npx playwright test extension
+```
+
+To run all E2E tests against a production build, run `npm run build`, then `npx next start -p 3100`, then set `$env:E2E_BASE_URL="http://localhost:3100"` and run `npx playwright test`.
 
 ## Deployment
 

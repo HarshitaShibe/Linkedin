@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Save to Postshelf</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" /></svg>
+      </span>
+      <strong>Postshelf</strong>
+      <a id="open-library" class="link-muted" href="#" hidden>Library ↗</a>
+    </header>
+
+    <main id="view" aria-live="polite">
+      <p class="muted center" id="loading">Loading…</p>
+    </main>
+
+    <footer id="footer" hidden>
+      <span id="account" class="muted ellipsis"></span>
+      <button id="disconnect" class="link-muted" type="button">Disconnect</button>
+    </footer>
+
+    <template id="tpl-connect">
+      <section class="stack">
+        <h1>Connect your library</h1>
+        <p class="muted">Sign in to Postshelf in your browser and connect this extension. It only saves links — it never reads LinkedIn pages.</p>
+        <button class="btn primary" data-action="connect" type="button">Connect extension</button>
+      </section>
+    </template>
+
+    <template id="tpl-not-post">
+      <section class="stack">
+        <h1>Not a LinkedIn post</h1>
+        <p class="muted" data-slot="reason"></p>
+        <label for="manual-url">Paste a post link</label>
+        <input id="manual-url" type="url" placeholder="https://www.linkedin.com/posts/…" />
+        <button class="btn primary" data-action="check" type="button">Continue</button>
+      </section>
+    </template>
+
+    <template id="tpl-duplicate">
+      <section class="stack">
+        <h1>Already saved</h1>
+        <p class="muted">This post is in your library as <strong data-slot="title"></strong>.</p>
+        <a class="btn" data-slot="link" target="_blank" rel="noopener">Open in library ↗</a>
+      </section>
+    </template>
+
+    <template id="tpl-form">
+      <form class="stack" novalidate>
+        <p class="url mono ellipsis" data-slot="url"></p>
+        <div>
+          <label for="title">Title</label>
+          <input id="title" name="title" maxlength="200" required placeholder="What is this post about?" />
+        </div>
+        <div>
+          <label for="collection">Collection</label>
+          <select id="collection" name="collection"><option value="">Unsorted</option></select>
+        </div>
+        <div>
+          <label for="tags">Tags <span class="muted">(comma separated)</span></label>
+          <input id="tags" name="tags" list="tag-options" placeholder="ai, hiring" autocomplete="off" />
+          <datalist id="tag-options"></datalist>
+        </div>
+        <div>
+          <label for="notes">Notes <span class="muted">(optional)</span></label>
+          <textarea id="notes" name="notes" rows="3" maxlength="10000" placeholder="Why it's worth keeping"></textarea>
+        </div>
+        <p class="error" data-slot="error" role="alert" hidden></p>
+        <button class="btn primary" type="submit">Save post</button>
+        <p class="hint muted">Ctrl+Enter to save</p>
+      </form>
+    </template>
+
+    <template id="tpl-saved">
+      <section class="stack center">
+        <div class="check" aria-hidden="true">✓</div>
+        <h1>Saved to your library</h1>
+        <a class="btn" data-slot="link" target="_blank" rel="noopener">View post ↗</a>
+      </section>
+    </template>
+
+    <template id="tpl-error">
+      <section class="stack">
+        <h1>Something went wrong</h1>
+        <p class="muted" data-slot="message"></p>
+        <button class="btn" data-action="retry" type="button">Try again</button>
+      </section>
+    </template>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

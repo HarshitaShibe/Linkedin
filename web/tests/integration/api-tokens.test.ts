@@ -65,7 +65,7 @@ d("api tokens", () => {
     const hash = await alice.client.from("api_tokens").select("token_hash");
     expect(hash.error).not.toBeNull();
     const { data: stored } = await admin.from("api_tokens").select("token_hash").eq("user_id", alice.id).single();
-    expect(stored.token_hash).not.toContain(aliceToken.slice(4));
+    expect(stored!.token_hash).not.toContain(aliceToken.slice(4));
   });
 
   it("users can't see, create for, or revoke other users' tokens", async () => {

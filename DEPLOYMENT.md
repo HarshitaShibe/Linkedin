@@ -31,11 +31,20 @@
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable (anon) key |
    | `NEXT_PUBLIC_SITE_URL` | `https://<your-domain>` |
+   | `NEXT_PUBLIC_EXTENSION_IDS` | Chrome Web Store ID of the published extension (comma-separated if several). Defaults to the dev ID. |
 
    Do **not** add the service-role/secret key — the app doesn't use it.
 3. Deploy. Then add your domain under *Settings → Domains* and point DNS (A/CNAME) as Vercel instructs. Update Supabase Site URL/redirects to the final domain.
 
-## 3. Post-deploy smoke test
+## 3. Browser extension
+
+Follow [extension/README.md › Before publishing](extension/README.md#before-publishing):
+- Put the production origin in `extension/src/config.js` and `manifest.json` (`host_permissions`, `externally_connectable`).
+- Drop the localhost entries and the `key` field.
+- Upload the extension to the Chrome Web Store. The developer account has a one-time fee, so it needs your approval.
+- Put the store ID in `NEXT_PUBLIC_EXTENSION_IDS`.
+
+## 4. Post-deploy smoke test
 
 - [ ] Landing page loads over HTTPS; security headers present (`curl -I`).
 - [ ] Sign up with email → confirmation email arrives → link signs you in.
@@ -43,6 +52,9 @@
 - [ ] Password reset email → link → new password works.
 - [ ] Save a post, duplicate warning on re-save, collection, tag, search, favorite, archive, delete.
 - [ ] Second account cannot see first account's data (open a post URL from account A in account B → 404).
+- [ ] No CSP violations in the browser console on landing, login, dashboard.
+- [ ] Settings → export CSV/JSON downloads; delete account works on a throwaway account.
+- [ ] Extension: connect → save → duplicate → revoke in Settings → popup asks to reconnect.
 
 ## Deployment checklist
 
@@ -67,7 +79,8 @@
 - [x] Per-user rate limits on writes (Postgres-backed); Supabase Auth rate limits on auth endpoints
 - [x] Security headers: HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy
 - [x] Structured logs exclude URLs, notes, tokens
-- [ ] Content-Security-Policy header (pending — needs nonce setup for Next inline scripts)
+- [x] Content-Security-Policy with per-request nonces and `'strict-dynamic'` (E2E-checked: zero violations)
+- [x] Extension API tokens hashed, revocable, rate-limited; extension ID allowlist + origin binding
 - [ ] Supabase "Leaked password protection" (Pro plan feature) — decide
 - [ ] Enable Supabase MFA (optional) and a support/abuse contact
 - [ ] Error monitoring (e.g. Sentry) — decide
