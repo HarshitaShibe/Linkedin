@@ -88,7 +88,7 @@ export function PostCard({
   reorder?: { onUp?: () => void; onDown?: () => void };
 }) {
   const actions = usePostActions(post);
-  const { openEditPost } = useLibrary();
+  const { openEditPost, space } = useLibrary();
   const link = linkInfo(post.url);
 
   return (
@@ -131,6 +131,7 @@ export function PostCard({
           </h3>
           {post.description && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{post.description}</p>}
         </div>
+        {space.canEdit && (
         <button
           onClick={actions.toggleFavorite}
           aria-pressed={actions.isFavorite}
@@ -142,6 +143,7 @@ export function PostCard({
         >
           <Star className={cn("h-4 w-4", actions.isFavorite && "fill-current")} />
         </button>
+        )}
       </div>
 
       <div className="mt-3 flex items-center gap-2">
@@ -160,7 +162,7 @@ export function PostCard({
           )}
         </div>
         <div className="relative z-10 flex items-center gap-0.5 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-          {reorder && (
+          {reorder && space.canEdit && (
             <>
               <IconButton label="Move up" onClick={reorder.onUp} disabled={!reorder.onUp}>
                 <ArrowUp className="h-3.5 w-3.5" />
@@ -176,7 +178,7 @@ export function PostCard({
           <IconButton label={link.isLinkedIn ? "Open on LinkedIn" : `Open on ${link.host}`} onClick={actions.open}>
             <ExternalLink className="h-3.5 w-3.5" />
           </IconButton>
-          <PostMenu post={post} actions={actions} onEdit={() => openEditPost(post)} />
+          {space.canEdit && <PostMenu post={post} actions={actions} onEdit={() => openEditPost(post)} />}
         </div>
       </div>
     </article>

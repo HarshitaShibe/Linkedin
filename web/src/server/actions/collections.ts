@@ -8,6 +8,7 @@ import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result
 import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/server/auth";
 import { consumeRateLimit } from "@/server/rate-limit";
+import { getCurrentSpace, inSpace, VIEW_ONLY } from "@/server/workspace";
 
 const idSchema = z.uuid();
 type CollectionInput = z.input<typeof collectionInputSchema>;
@@ -21,19 +22,19 @@ export async function createCollection(input: CollectionInput): Promise<ActionRe
   if (!parsed.success) {
     return fail("Please fix the highlighted fields.", { code: "validation", fieldErrors: zodFieldErrors(parsed.error.issues) });
   }
+  const space = await getCurrentSpace();
+  if (!space.canEdit) return fail(VIEW_ONLY, { code: "unauthorized" });
   const supabase = await createClient();
   if (!(await consumeRateLimit(supabase, "collection.write"))) {
     return fail("Too many changes at once. Wait a minute and try again.", { code: "rate_limited" });
   }
-  const { data: last } = await supabase
-    .from("collections")
-    .select("position")
+  const { data: last } = await inSpace(supabase.from("collections").select("position"), space)
     .order("position", { ascending: false })
     .limit(1)
     .maybeSingle();
   const { data, error } = await supabase
     .from("collections")
-    .insert({ ...parsed.data, user_id: user.id, position: (last?.position ?? 0) + 1 })
+    .insert({ ...parsed.data, user_id: user.id, workspace_id: space.id, position: (last?.position ?? 0) + 1 })
     .select("id,name,color")
     .single();
   if (error) {

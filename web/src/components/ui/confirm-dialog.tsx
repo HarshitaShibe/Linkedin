@@ -13,6 +13,7 @@ export function ConfirmDialog({
   confirmLabel = "Confirm",
   danger = true,
   loading,
+  confirmDisabled,
   children,
 }: {
   open: boolean;
@@ -23,6 +24,8 @@ export function ConfirmDialog({
   confirmLabel?: string;
   danger?: boolean;
   loading?: boolean;
+  /** Keep the confirm button disabled (e.g. until a name is typed). */
+  confirmDisabled?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -33,7 +36,7 @@ export function ConfirmDialog({
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading} autoFocus>
+        <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading} disabled={confirmDisabled} autoFocus>
           {confirmLabel}
         </Button>
       </div>

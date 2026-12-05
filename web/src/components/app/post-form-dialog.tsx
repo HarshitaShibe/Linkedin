@@ -29,9 +29,12 @@ interface Props {
   defaultUrl: string;
   collections: CollectionOption[];
   tags: Tag[];
+  /** New posts go into a workspace, where notes are visible to all members. */
+  inWorkspace?: boolean;
 }
 
-export function PostFormDialog({ open, onClose, post, defaultCollectionId, defaultUrl, collections, tags }: Props) {
+export function PostFormDialog({ open, onClose, post, defaultCollectionId, defaultUrl, collections, tags, inWorkspace = false }: Props) {
+  const notesShared = post ? post.workspace_id !== null : inWorkspace;
   const isEdit = Boolean(post);
   const [url, setUrl] = useState(post?.url ?? defaultUrl);
   const [title, setTitle] = useState(post?.title ?? "");
@@ -247,7 +250,9 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
         </div>
 
         <div>
-          <Label htmlFor="post-notes">Notes <span className="font-normal text-faint">(optional)</span></Label>
+          <Label htmlFor="post-notes">
+            Notes <span className="font-normal text-faint">{notesShared ? "(optional, visible to everyone in this workspace)" : "(optional)"}</span>
+          </Label>
           <Textarea id="post-notes" value={notes} maxLength={10000} rows={4} onChange={(e) => setNotes(e.target.value)} placeholder="Takeaways, ideas, follow-ups…" />
           <FieldError>{fieldErrors.notes}</FieldError>
         </div>

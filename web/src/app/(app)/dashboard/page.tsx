@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCurrentSpace } from "@/server/workspace";
 import Link from "next/link";
 import { ArrowRight, Archive, Folder, Hash, Inbox, Star } from "lucide-react";
 import { getDashboardData } from "@/server/queries";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const user = await requireUser();
-  const [{ stats, recent, favorites, collections }, profile, sp] = await Promise.all([getDashboardData(), getProfile(user.id), searchParams]);
+  const [{ stats, recent, favorites, collections }, profile, sp, space] = await Promise.all([getDashboardData(), getProfile(user.id), searchParams, getCurrentSpace()]);
   const firstName = profile?.display_name?.split(" ")[0];
 
   const statCards = [
@@ -33,7 +34,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           {firstName ? `, ${firstName}` : ""}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          {stats.totalPosts === 0 ? "Let's start building your library." : `You've kept ${pluralize(stats.totalPosts, "post")} worth coming back to.`}
+          {space.type === "workspace"
+            ? `${space.name}: ${stats.totalPosts === 0 ? "nothing saved yet." : `${pluralize(stats.totalPosts, "post")} saved together.`}`
+            : stats.totalPosts === 0
+              ? "Let's start building your library."
+              : `You've kept ${pluralize(stats.totalPosts, "post")} worth coming back to.`}
         </p>
       </section>
 

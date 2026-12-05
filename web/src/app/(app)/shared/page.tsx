@@ -2,22 +2,44 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Users } from "lucide-react";
 import { listMyInvites, listSharedWithMe } from "@/server/sharing";
-import { InviteActions } from "@/components/app/shared-client";
+import { InviteActions, WorkspaceInviteActions } from "@/components/app/shared-client";
+import { createClient } from "@/lib/supabase/server";
+import { KIND_LABEL, ROLE_LABEL, type WorkspaceKind, type WorkspaceRole } from "@/lib/workspaces";
 import { ColorDot, EmptyState, PageHeader } from "@/components/ui/misc";
 import { pluralize, timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Shared with you" };
 
 export default async function SharedPage() {
-  const [invites, shared] = await Promise.all([listMyInvites(), listSharedWithMe()]);
+  const supabase = await createClient();
+  const [invites, shared, wsInvites] = await Promise.all([listMyInvites(), listSharedWithMe(), supabase.rpc("my_workspace_invites").then((r) => r.data ?? [])]);
   return (
     <>
-      <PageHeader title="Shared with you" description="Collections other people have shared with you. You can view them; only the owner can change them." icon={<Users className="h-5 w-5" />} />
+      <PageHeader title="Shared with you" description="Invitations to workspaces, and collections other people have shared with you." icon={<Users className="h-5 w-5" />} />
+
+      {wsInvites.length > 0 && (
+        <section aria-labelledby="ws-invites-heading" className="mb-8">
+          <h2 id="ws-invites-heading" className="mb-3 text-sm font-medium">
+            Workspace invitations
+          </h2>
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+            {wsInvites.map((i) => (
+              <li key={i.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 text-sm">
+                  <span className="font-medium">{i.invited_by_name}</span> invited you to the {KIND_LABEL[i.kind as WorkspaceKind].toLowerCase()} workspace{" "}
+                  <span className="font-medium">“{i.workspace_name}”</span> as {ROLE_LABEL[i.role as WorkspaceRole].toLowerCase()}
+                </div>
+                <WorkspaceInviteActions inviteId={i.id} name={i.workspace_name} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {invites.length > 0 && (
         <section aria-labelledby="invites-heading" className="mb-8">
           <h2 id="invites-heading" className="mb-3 text-sm font-medium">
-            Invitations
+            Collection invitations
           </h2>
           <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
             {invites.map((i) => (
@@ -36,11 +58,11 @@ export default async function SharedPage() {
       )}
 
       {shared.length === 0 ? (
-        invites.length === 0 && (
+        invites.length === 0 && wsInvites.length === 0 && (
           <EmptyState
             icon={<Users className="h-5 w-5" />}
             title="Nothing shared with you yet"
-            description="When someone invites your email address to a collection, the invitation shows up here."
+            description="When someone invites your email address to a workspace or a collection, the invitation shows up here."
           />
         )
       ) : (

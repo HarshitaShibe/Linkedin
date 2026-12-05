@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { escapeLike, type PostFilters } from "@/lib/validation";
 import { logger } from "@/lib/logger";
 import type { Tables } from "@/lib/types/database";
+import { getCurrentSpace, inSpace } from "@/server/workspace";
 
 export const PAGE_SIZE = 30;
 
@@ -18,7 +19,7 @@ export type CollectionWithCount = Tables<"collections"> & { post_count: number }
 export type TagWithCount = Tag & { post_count: number; created_at: string };
 
 const POST_SELECT =
-  "id,user_id,collection_id,url,original_url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,created_at,updated_at,search_text," +
+  "id,user_id,workspace_id,created_by,collection_id,url,original_url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,created_at,updated_at,search_text," +
   "collection:collections(id,name,color,icon)," +
   "post_tags(tag:tags(id,name,color))";
 
@@ -50,7 +51,7 @@ export async function listPosts(filters: PostFilters, opts: { pageSize?: number 
   const from = (page - 1) * pageSize;
 
   const select = filters.tag?.length ? `${POST_SELECT},tag_filter:post_tags!inner(tag_id)` : POST_SELECT;
-  let query = supabase.from("saved_posts").select(select, { count: "exact" });
+  let query = inSpace(supabase.from("saved_posts").select(select, { count: "exact" }), await getCurrentSpace());
 
   query = query.eq("is_archived", filters.archived === "1");
   if (filters.favorites === "1") query = query.eq("is_favorite", true);
@@ -103,9 +104,7 @@ export async function getPost(id: string): Promise<PostWithRelations | null> {
 
 export async function listCollections(): Promise<CollectionWithCount[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("collections")
-    .select("*, saved_posts(count)")
+  const { data, error } = await inSpace(supabase.from("collections").select("*, saved_posts(count)"), await getCurrentSpace())
     .eq("saved_posts.is_archived", false)
     .order("position", { ascending: true })
     .order("name", { ascending: true });
@@ -131,9 +130,7 @@ export async function getCollection(id: string) {
 
 export async function listTags(): Promise<TagWithCount[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("tags")
-    .select("id,name,color,created_at, post_tags(count)")
+  const { data, error } = await inSpace(supabase.from("tags").select("id,name,color,created_at, post_tags(count)"), await getCurrentSpace())
     .order("name", { ascending: true });
   if (error) {
     logger.error("tags.list_failed", error);
@@ -147,24 +144,19 @@ export async function listTags(): Promise<TagWithCount[]> {
 
 export async function getDashboardData() {
   const supabase = await createClient();
+  const space = await getCurrentSpace();
   const [stats, recent, favorites, collections] = await Promise.all([
-    supabase.rpc("dashboard_stats"),
-    supabase
-      .from("saved_posts")
-      .select(POST_SELECT)
+    supabase.rpc("dashboard_stats", space.id ? { p_workspace_id: space.id } : {}),
+    inSpace(supabase.from("saved_posts").select(POST_SELECT), space)
       .eq("is_archived", false)
       .order("created_at", { ascending: false })
       .limit(6),
-    supabase
-      .from("saved_posts")
-      .select(POST_SELECT)
+    inSpace(supabase.from("saved_posts").select(POST_SELECT), space)
       .eq("is_archived", false)
       .eq("is_favorite", true)
       .order("updated_at", { ascending: false })
       .limit(5),
-    supabase
-      .from("collections")
-      .select("*, saved_posts(count)")
+    inSpace(supabase.from("collections").select("*, saved_posts(count)"), space)
       .eq("saved_posts.is_archived", false)
       .order("last_accessed_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })

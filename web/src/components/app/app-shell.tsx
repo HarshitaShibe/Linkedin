@@ -3,13 +3,14 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, LogOut, Menu, Plus, Search, Settings, Star, Users, X } from "lucide-react";
+import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, LogOut, Menu, Plus, Search, Settings, Star, Users, UsersRound, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { ColorDot, Kbd } from "@/components/ui/misc";
 import { ThemeToggle } from "./theme-toggle";
 import { useLibrary } from "./library-context";
 import { CollectionFormDialog } from "./collection-form-dialog";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 import { signOutAction } from "@/server/actions/auth";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +28,7 @@ function isTypingTarget(el: EventTarget | null) {
 export function AppShell({ user, children }: { user: ShellUser; children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
-  const { openNewPost } = useLibrary();
+  const { openNewPost, space } = useLibrary();
 
   // Close the mobile drawer on navigation.
   const [lastPath, setLastPath] = useState(pathname);
@@ -78,10 +79,14 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
           <Suspense fallback={<div className="h-9 max-w-md flex-1" />}>
             <GlobalSearch />
           </Suspense>
-          <Button onClick={() => openNewPost()} className="ml-auto" aria-keyshortcuts="n">
-            <Plus className="h-4 w-4" aria-hidden />
-            <span className="hidden sm:inline">Save post</span>
-          </Button>
+          {space.canEdit ? (
+            <Button onClick={() => openNewPost()} className="ml-auto" aria-keyshortcuts="n">
+              <Plus className="h-4 w-4" aria-hidden />
+              <span className="hidden sm:inline">Save post</span>
+            </Button>
+          ) : (
+            <span className="ml-auto rounded-md bg-surface-2 px-2 py-1 text-[12px] text-muted">View only</span>
+          )}
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {children}
@@ -163,7 +168,7 @@ function Sidebar({ user }: { user: ShellUser }) {
 function SidebarInner({ user }: { user: ShellUser }) {
   const pathname = usePathname();
   const sp = useSearchParams();
-  const { collections } = useLibrary();
+  const { collections, space } = useLibrary();
   const [newCollectionOpen, setNewCollectionOpen] = useState(false);
   const isPosts = pathname === "/posts";
   const fav = sp.get("favorites") === "1";
@@ -174,6 +179,9 @@ function SidebarInner({ user }: { user: ShellUser }) {
     <div className="flex h-full flex-col">
       <div className="px-4 pb-2 pt-4">
         <Brand href="/dashboard" />
+        <div className="mt-4">
+          <WorkspaceSwitcher />
+        </div>
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-3" aria-label="Main">
         <div className="space-y-0.5">
@@ -182,7 +190,11 @@ function SidebarInner({ user }: { user: ShellUser }) {
           <NavLink href="/posts?favorites=1" icon={<Star className="h-4 w-4" />} label="Favorites" active={isPosts && fav} />
           <NavLink href="/posts?archived=1" icon={<Archive className="h-4 w-4" />} label="Archive" active={isPosts && arch} />
           <NavLink href="/tags" icon={<Hash className="h-4 w-4" />} label="Tags" active={pathname === "/tags"} />
-          <NavLink href="/shared" icon={<Users className="h-4 w-4" />} label="Shared with you" active={pathname.startsWith("/shared")} />
+          {space.id ? (
+            <NavLink href="/workspace" icon={<UsersRound className="h-4 w-4" />} label="Members & settings" active={pathname === "/workspace"} />
+          ) : (
+            <NavLink href="/shared" icon={<Users className="h-4 w-4" />} label="Shared with you" active={pathname.startsWith("/shared")} />
+          )}
         </div>
 
         <div>
@@ -190,14 +202,14 @@ function SidebarInner({ user }: { user: ShellUser }) {
             <Link href="/collections" className="text-[11px] font-semibold uppercase tracking-wider text-faint hover:text-muted">
               Collections
             </Link>
-            <button
+            {space.canEdit && <button
               onClick={() => setNewCollectionOpen(true)}
               className="rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg"
               aria-label="New collection"
               title="New collection"
             >
               <FolderPlus className="h-3.5 w-3.5" />
-            </button>
+            </button>}
           </div>
           <div className="space-y-0.5">
             {collections.map((c) => (
@@ -211,7 +223,7 @@ function SidebarInner({ user }: { user: ShellUser }) {
               />
             ))}
             <NavLink href="/posts?collection=none" icon={<span className="inline-flex w-4 justify-center"><span className="h-2 w-2 rounded-full border border-faint" /></span>} label="Unsorted" active={isPosts && unsorted} />
-            {collections.length === 0 && (
+            {collections.length === 0 && space.canEdit && (
               <button onClick={() => setNewCollectionOpen(true)} className="flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] text-faint hover:bg-surface-2 hover:text-fg">
                 <Plus className="h-4 w-4" /> Create a collection
               </button>

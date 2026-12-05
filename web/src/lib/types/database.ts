@@ -99,28 +99,34 @@ isOneToOne: false
                   ]
                 },"collections": {
                   Row: {
-                    "color": string,"created_at": string,"description": string | null,"icon": string | null,"id": string,"last_accessed_at": string | null,"name": string,"position": number,"updated_at": string,"user_id": string
+                    "color": string,"created_at": string,"created_by": string | null,"description": string | null,"icon": string | null,"id": string,"last_accessed_at": string | null,"name": string,"position": number,"updated_at": string,"user_id": string,"workspace_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color"?: string,"created_at"?: string,"description"?: string | null,"icon"?: string | null,"id"?: string,"last_accessed_at"?: string | null,"name": string,"position"?: number,"updated_at"?: string,"user_id"?: string
+                    "color"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"last_accessed_at"?: string | null,"name": string,"position"?: number,"updated_at"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Update: {
-                    "color"?: string,"created_at"?: string,"description"?: string | null,"icon"?: string | null,"id"?: string,"last_accessed_at"?: string | null,"name"?: string,"position"?: number,"updated_at"?: string,"user_id"?: string
+                    "color"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"icon"?: string | null,"id"?: string,"last_accessed_at"?: string | null,"name"?: string,"position"?: number,"updated_at"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "collections_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"post_tags": {
                   Row: {
-                    "created_at": string,"post_id": string,"tag_id": string,"user_id": string
+                    "created_at": string,"post_id": string,"tag_id": string,"user_id": string,"workspace_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"post_id": string,"tag_id": string,"user_id"?: string
+                    "created_at"?: string,"post_id": string,"tag_id": string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"post_id"?: string,"tag_id"?: string,"user_id"?: string
+                    "created_at"?: string,"post_id"?: string,"tag_id"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -135,6 +141,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "tags"
       referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "post_tags_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
     }
                   ]
                 },"profiles": {
@@ -167,14 +179,14 @@ isOneToOne: false
                   ]
                 },"saved_posts": {
                   Row: {
-                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"description": string | null,"id": string,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"title": string,"updated_at": string,"url": string,"user_id": string
+                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"title": string,"updated_at": string,"url": string,"user_id": string,"workspace_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string
+                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Update: {
-                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string
+                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -183,18 +195,84 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "collections"
       referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "saved_posts_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
     }
                   ]
                 },"tags": {
                   Row: {
-                    "color": string,"created_at": string,"id": string,"name": string,"updated_at": string,"user_id": string
+                    "color": string,"created_at": string,"created_by": string | null,"id": string,"name": string,"updated_at": string,"user_id": string,"workspace_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "color"?: string,"created_at"?: string,"id"?: string,"name": string,"updated_at"?: string,"user_id"?: string
+                    "color"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"updated_at"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Update: {
-                    "color"?: string,"created_at"?: string,"id"?: string,"name"?: string,"updated_at"?: string,"user_id"?: string
+                    "color"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"user_id"?: string,"workspace_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tags_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workspace_invites": {
+                  Row: {
+                    "created_at": string,"email": string,"id": string,"invited_by": string | null,"role": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"id"?: string,"invited_by"?: string | null,"role": string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"id"?: string,"invited_by"?: string | null,"role"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workspace_invites_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workspace_members": {
+                  Row: {
+                    "created_at": string,"email": string,"role": string,"user_id": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"role": string,"user_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"role"?: string,"user_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workspace_members_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"workspaces": {
+                  Row: {
+                    "created_at": string,"description": string | null,"id": string,"kind": string,"name": string,"owner_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"kind"?: string,"name": string,"owner_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"description"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"owner_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -213,6 +291,9 @@ isOneToOne: false
                            },
 "_my_confirmed_email":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"_my_workspaces":
+{ Args: { "p_min_role": string }; Returns: string[]
                            },
 "_owns_collection":
 { Args: { "p_collection_id": string }; Returns: boolean
@@ -238,8 +319,11 @@ isOneToOne: false
 "create_api_token":
 { Args: { "p_name": string }; Returns: string
                            },
+"create_workspace":
+{ Args: { "p_description"?: string,"p_kind"?: string,"p_name": string }; Returns: string
+                           },
 "dashboard_stats":
-{ Args: Record<PropertyKey, never>; Returns: {
+{ Args: { "p_workspace_id"?: string }; Returns: {
               "archived_posts": number,"favorite_posts": number,"total_collections": number,"total_posts": number,"total_tags": number
             }[]
                            },
@@ -255,6 +339,9 @@ isOneToOne: false
 "invite_to_collection":
 { Args: { "p_collection_id": string,"p_email": string }; Returns: undefined
                            },
+"invite_to_workspace":
+{ Args: { "p_email": string,"p_role": string,"p_workspace_id": string }; Returns: undefined
+                           },
 "list_shared_with_me":
 { Args: Record<PropertyKey, never>; Returns: {
               "collection_id": string,"color": string,"description": string,"icon": string,"joined_at": string,"name": string,"owner_name": string,"post_count": number
@@ -265,7 +352,18 @@ isOneToOne: false
               "collection_id": string,"collection_name": string,"created_at": string,"id": string,"owner_name": string
             }[]
                            },
+"my_workspace_invites":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"id": string,"invited_by_name": string,"kind": string,"role": string,"workspace_id": string,"workspace_name": string
+            }[]
+                           },
+"remove_workspace_member":
+{ Args: { "p_user_id": string,"p_workspace_id": string }; Returns: undefined
+                           },
 "respond_collection_invite":
+{ Args: { "p_accept": boolean,"p_invite_id": string }; Returns: string
+                           },
+"respond_workspace_invite":
 { Args: { "p_accept": boolean,"p_invite_id": string }; Returns: string
                            },
 "set_collection_share_link":
@@ -273,6 +371,12 @@ isOneToOne: false
                            },
 "set_post_tags":
 { Args: { "p_post_id": string,"p_tag_ids": (string)[] }; Returns: undefined
+                           },
+"set_workspace_member_role":
+{ Args: { "p_role": string,"p_user_id": string,"p_workspace_id": string }; Returns: undefined
+                           },
+"workspace_role":
+{ Args: { "p_workspace_id": string }; Returns: string
                            }
           }
           Enums: {

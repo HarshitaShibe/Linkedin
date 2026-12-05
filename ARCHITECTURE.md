@@ -164,3 +164,11 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - Writes: `set_collection_share_link(id, enable|reset|disable)`, `invite_to_collection(id, email)`, `respond_collection_invite(id, accept)`. All are owner- or invitee-checked SECURITY DEFINER functions, with rate limits.
 - Reads: `get_public_collection(token)` (anon allowed), `get_shared_collection(id)` (member or owner), `list_shared_with_me()`, `my_collection_invites()` (matched on the caller's confirmed email). They all use `_shared_collection_payload`, which returns only shared fields (no notes, no archived posts).
 - App: `web/src/server/sharing.ts` (queries), `web/src/server/actions/sharing.ts`, `components/app/share-dialog.tsx`, `components/shared-collection-view.tsx`, routes `/s/[token]` (public), `/shared`, `/shared/[id]`.
+
+## Workspaces (D-026)
+- Tables: `workspaces` (owner_id, name, kind), `workspace_members` (role owner/admin/editor/viewer; one owner), `workspace_invites` (email, role).
+- Content tables (`collections`, `saved_posts`, `tags`, `post_tags`) have `workspace_id` (null = personal library) and `created_by`. Uniqueness is per library (`NULLS NOT DISTINCT`).
+- Trigger `_space_guard`: on workspace rows it sets `user_id` to the workspace owner and `created_by` to the caller; it forbids changing `workspace_id`/`user_id`, and references to collections or tags in another library.
+- RLS: `*_personal_all` (owner, `workspace_id IS NULL`); `*_workspace_read` (any member); `*_workspace_insert|update|delete` (editor and up), via `_my_workspaces(min_role)`.
+- Functions: `create_workspace`, `invite_to_workspace`, `my_workspace_invites`, `respond_workspace_invite`, `set_workspace_member_role`, `remove_workspace_member`, `workspace_role`, and `dashboard_stats(p_workspace_id)`.
+- App: `web/src/server/workspace.ts` (`getCurrentSpace`, `inSpace`), `server/actions/workspaces.ts`, `components/app/workspace-switcher.tsx`, `workspace-settings.tsx`, route `/workspace`. The cookie `ps_workspace` (httpOnly) holds the selection.

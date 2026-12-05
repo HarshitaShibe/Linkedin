@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase
       .from("saved_posts")
       .select("title,url,author_name,description,notes,is_favorite,is_archived,created_at,updated_at,collection:collections(name),post_tags(tag:tags(name))")
+      .is("workspace_id", null) // your personal library; workspaces are shared data
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + BATCH - 1);
@@ -61,8 +62,8 @@ export async function GET(request: NextRequest) {
   }
 
   const [collections, tags] = await Promise.all([
-    supabase.from("collections").select("name,description,color,icon,created_at").order("position"),
-    supabase.from("tags").select("name,color").order("name"),
+    supabase.from("collections").select("name,description,color,icon,created_at").is("workspace_id", null).order("position"),
+    supabase.from("tags").select("name,color").is("workspace_id", null).order("name"),
   ]);
   const bundle: ExportBundle = {
     exported_at: new Date().toISOString(),

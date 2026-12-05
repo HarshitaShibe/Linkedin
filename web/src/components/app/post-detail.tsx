@@ -11,7 +11,7 @@ import { ColorDot, TagChip } from "@/components/ui/misc";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import { linkInfo } from "@/lib/save-url";
 
-export function PostDetail({ post }: { post: PostWithRelations }) {
+export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; canEdit?: boolean }) {
   const actions = usePostActions(post);
   const link = linkInfo(post.url);
   const { openEditPost } = useLibrary();
@@ -41,6 +41,7 @@ export function PostDetail({ post }: { post: PostWithRelations }) {
 
       <div className="flex items-start gap-3">
         <h1 className="flex-1 text-2xl font-semibold leading-tight tracking-tight sm:text-[28px]">{post.title}</h1>
+        {canEdit && (
         <button
           onClick={actions.toggleFavorite}
           aria-pressed={actions.isFavorite}
@@ -49,6 +50,7 @@ export function PostDetail({ post }: { post: PostWithRelations }) {
         >
           <Star className={cn("h-5 w-5", actions.isFavorite && "fill-current")} />
         </button>
+        )}
       </div>
       {post.author_name && <p className="mt-1.5 text-sm text-muted">by {post.author_name}</p>}
 
@@ -59,10 +61,14 @@ export function PostDetail({ post }: { post: PostWithRelations }) {
         <Button variant="outline" onClick={actions.copy}>
           <Copy className="h-4 w-4" aria-hidden /> Copy link
         </Button>
-        <Button variant="outline" onClick={() => openEditPost(post)}>
-          <Pencil className="h-4 w-4" aria-hidden /> Edit
-        </Button>
-        <PostMenu post={post} actions={actions} onEdit={() => openEditPost(post)} onDeleted={() => router.push("/posts")} align="left" />
+        {canEdit && (
+          <>
+            <Button variant="outline" onClick={() => openEditPost(post)}>
+              <Pencil className="h-4 w-4" aria-hidden /> Edit
+            </Button>
+            <PostMenu post={post} actions={actions} onEdit={() => openEditPost(post)} onDeleted={() => router.push("/posts")} align="left" />
+          </>
+        )}
       </div>
 
       {post.tags.length > 0 && (

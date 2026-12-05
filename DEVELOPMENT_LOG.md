@@ -93,3 +93,11 @@ See PROJECT_STATUS.md › Prioritised task list.
 - Built the Share dialog, `/s/[token]`, `/shared` and `/shared/[id]`; added `/s/` to the proxy's public paths.
 - First integration run failed on test setup (a bulk insert with mixed columns sends nulls for missing ones); fixed the test. The E2E first failed because the link switch only flips after the server answers; the test now clicks and waits for the link.
 - All suites green: 80 unit, 45 integration, 12 E2E, build.
+
+## 2026-12-05 (session 2, later): workspaces
+- Chose to keep the personal library as-is and add workspaces beside it, rather than converting every library into a workspace. That avoids rewriting working code: the personal policies only gained `workspace_id IS NULL`, and the existing tests pass unchanged (D-026).
+- Workspace rows are owned by the workspace owner (set by a trigger), so the composite foreign keys still hold. A guard trigger blocks cross-library moves and references.
+- The first migration run failed: PL/pgSQL doesn't short-circuit `AND`, so the guard read `collection_id` on tables without it. Fixed with nested IFs, and reapplied the function locally.
+- App: a `getCurrentSpace()` cookie preference with a membership check, and an `inSpace()` filter on every list, count and duplicate query. Creates set `workspace_id`; personal-only export and extension API.
+- UI: switcher, workspace form, Members & settings, workspace invitations on Shared with you, and role-gated controls.
+- The E2E needed two locator fixes (duplicate text matches); the app behaved correctly.

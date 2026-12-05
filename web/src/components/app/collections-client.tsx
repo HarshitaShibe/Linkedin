@@ -19,6 +19,8 @@ import { cn, pluralize, timeAgo } from "@/lib/utils";
 
 export function NewCollectionButton() {
   const [open, setOpen] = useState(false);
+  const { space } = useLibrary();
+  if (!space.canEdit) return null;
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
@@ -74,7 +76,7 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
   const [alsoDeletePosts, setAlsoDeletePosts] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  const { openNewPost } = useLibrary();
+  const { openNewPost, space } = useLibrary();
 
   function onDelete() {
     startTransition(async () => {
@@ -96,6 +98,7 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
             <p className="mt-0.5 text-sm text-muted">{collection.description || pluralize(total, "post")}</p>
           </div>
         </div>
+        {space.canEdit && (
         <div className="flex shrink-0 gap-2">
           <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)} aria-label="Edit collection" title="Edit collection">
             <Pencil className="h-4 w-4" />
@@ -103,13 +106,17 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
           <Button variant="ghost" size="icon" onClick={() => setDeleteOpen(true)} aria-label="Delete collection" title="Delete collection">
             <Trash2 className="h-4 w-4" />
           </Button>
-          <Button variant="outline" onClick={() => setShareOpen(true)}>
-            <Share2 className="h-4 w-4" aria-hidden /> Share
-          </Button>
+          {/* Workspace collections are shared through workspace membership. */}
+          {collection.workspace_id === null && (
+            <Button variant="outline" onClick={() => setShareOpen(true)}>
+              <Share2 className="h-4 w-4" aria-hidden /> Share
+            </Button>
+          )}
           <Button onClick={() => openNewPost({ collectionId: collection.id })}>
             <Plus className="h-4 w-4" aria-hidden /> Add post
           </Button>
         </div>
+        )}
       </div>
       <CollectionFormDialog open={editOpen} onClose={() => setEditOpen(false)} collection={collection} />
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} collectionId={collection.id} collectionName={collection.name} />

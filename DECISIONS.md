@@ -107,3 +107,21 @@ You asked for collections to be shareable. Two ways, both read-only:
 - **Invitations don't reveal accounts:** inviting an address gives the same answer whether or not it has an account. Limits: 50 people per collection, 30 invites and 30 link changes per hour.
 - **No email is sent yet:** that needs an SMTP provider (still your decision). The owner tells the person to sign in.
 - **Viewer role only, for now.** Editors and the roadmap's Workspaces (Owner/Admin/Editor/Viewer) need posts that don't belong to just one user; that's a bigger schema change, best done together with Workspaces.
+
+### D-026: Workspaces alongside the personal library (roles: owner, admin, editor, viewer)
+You approved starting Workspaces from the roadmap.
+- **Personal library unchanged:** rows with `workspace_id IS NULL`, under the same owner-only RLS as before (the policies now also require `workspace_id IS NULL`). All 45 earlier integration tests pass unchanged.
+- **A workspace** (Research, Project or Team) has its own collections, posts and tags. You switch libraries with the selector at the top of the sidebar. The choice is kept in a cookie, but it is only a preference: membership is checked on every request, and RLS enforces every query.
+- **Roles:**
+  - **Owner:** everything, including deleting the workspace and making admins.
+  - **Admin:** edits content and workspace details; invites, removes and changes editors and viewers.
+  - **Editor:** adds, edits and deletes posts, collections and tags.
+  - **Viewer:** read only.
+  - Enforced in Postgres: RLS by role for content, and SECURITY DEFINER functions for invitations, role changes and removal. The UI only hides what a role can't do.
+- **Ownership of workspace rows:** their `user_id` is always the workspace owner, set by a trigger, with `created_by` recording who added them. This keeps the existing composite foreign keys valid with no rewrite. A trigger also blocks moving rows between libraries and references across libraries (a workspace post in a personal collection, a personal tag on a workspace post).
+- **Duplicates, collection names and tag names** are unique per library (`NULLS NOT DISTINCT` indexes).
+- **Invitations** work like collection invites: matched to a *confirmed* email and accepted under Shared with you. No email is sent yet, because that needs SMTP.
+- **Not included:**
+  - Data export, the browser extension and token API, and collection share links cover the personal library only. Workspaces are shared by membership.
+  - Moving a personal post into a workspace, transferring ownership, private notes inside workspaces (roadmap item 5) and activity history (item 6).
+- **Account deletion:** deletes workspaces you own (with their content). Content you added to other people's workspaces stays there, with `created_by` cleared.

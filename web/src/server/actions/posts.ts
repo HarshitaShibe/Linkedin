@@ -9,6 +9,7 @@ import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result
 import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/server/auth";
 import { consumeRateLimit } from "@/server/rate-limit";
+import { getCurrentSpace, VIEW_ONLY, type Space } from "@/server/workspace";
 
 const idSchema = z.uuid();
 
@@ -27,12 +28,15 @@ export interface DuplicateInfo {
   title: string;
 }
 
+/** Duplicates are per library: the personal one, or one workspace. */
 async function findDuplicate(
   supabase: Awaited<ReturnType<typeof createClient>>,
   canonicalKey: string,
+  workspaceId: string | null,
   excludeId?: string,
 ): Promise<DuplicateInfo | null> {
   let q = supabase.from("saved_posts").select("id,title").eq("canonical_key", canonicalKey).limit(1);
+  q = workspaceId ? q.eq("workspace_id", workspaceId) : q.is("workspace_id", null);
   if (excludeId) q = q.neq("id", excludeId);
   const { data } = await q.maybeSingle();
   return data ?? null;
@@ -61,7 +65,8 @@ export async function checkPostUrl(url: string, excludeId?: string): Promise<Act
   if (!parsed.ok) return fail(parsed.error, { code: "validation", fieldErrors: { url: parsed.error } });
   const exclude = excludeId && idSchema.safeParse(excludeId).success ? excludeId : undefined;
   const link = parsed.value;
-  const duplicate = await findDuplicate(ctx.supabase, link.canonicalKey, exclude);
+  const workspaceId = exclude ? await postSpace(ctx.supabase, exclude) : (await getCurrentSpace()).id;
+  const duplicate = await findDuplicate(ctx.supabase, link.canonicalKey, workspaceId ?? null, exclude);
   return ok({
     url: link.url,
     originalUrl: link.originalUrl,
@@ -77,10 +82,16 @@ async function applyTags(supabase: Awaited<ReturnType<typeof createClient>>, pos
   return error;
 }
 
+/** The library (workspace id, or null for personal) a post lives in. */
+async function postSpace(supabase: Supabase, postId: string): Promise<string | null | undefined> {
+  const { data } = await supabase.from("saved_posts").select("workspace_id").eq("id", postId).maybeSingle();
+  return data ? data.workspace_id : undefined;
+}
+
 function duplicateFail(dup: DuplicateInfo) {
-  return fail(`You already saved this as “${dup.title}”.`, {
+  return fail(`Already saved as “${dup.title}”.`, {
     code: "duplicate",
-    fieldErrors: { url: "This link is already in your library." },
+    fieldErrors: { url: "This link is already in this library." },
     meta: { postId: dup.id, title: dup.title },
   });
 }
@@ -89,6 +100,8 @@ export async function createPost(input: PostInput): Promise<ActionResult<{ id: s
   const ctx = await authed();
   if (!ctx) return fail("You're signed out. Sign in again.", { code: "unauthorized" });
   const { supabase, user } = ctx;
+  const space: Space = await getCurrentSpace();
+  if (!space.canEdit) return fail(VIEW_ONLY, { code: "unauthorized" });
 
   const parsedInput = postInputSchema.safeParse(input);
   if (!parsedInput.success) {
@@ -102,13 +115,14 @@ export async function createPost(input: PostInput): Promise<ActionResult<{ id: s
     return fail("You're saving posts very quickly. Wait a minute and try again.", { code: "rate_limited" });
   }
 
-  const dup = await findDuplicate(supabase, url.value.canonicalKey);
+  const dup = await findDuplicate(supabase, url.value.canonicalKey, space.id);
   if (dup) return duplicateFail(dup);
 
   const { data, error } = await supabase
     .from("saved_posts")
     .insert({
-      user_id: user.id,
+      user_id: user.id, // for a workspace post the database sets the workspace owner
+      workspace_id: space.id,
       url: url.value.url,
       original_url: url.value.originalUrl,
       canonical_key: url.value.canonicalKey,
@@ -125,7 +139,7 @@ export async function createPost(input: PostInput): Promise<ActionResult<{ id: s
 
   if (error) {
     if (error.code === "23505") {
-      const again = await findDuplicate(supabase, url.value.canonicalKey);
+      const again = await findDuplicate(supabase, url.value.canonicalKey, space.id);
       if (again) return duplicateFail(again);
     }
     if (error.code === "23503") {
@@ -166,7 +180,9 @@ export async function updatePost(input: PostInput & { id: string }): Promise<Act
     return fail("Too many changes at once. Wait a minute and try again.", { code: "rate_limited" });
   }
 
-  const dup = await findDuplicate(supabase, url.value.canonicalKey, v.id);
+  const workspaceId = await postSpace(supabase, v.id);
+  if (workspaceId === undefined) return fail("Post not found.", { code: "not_found" });
+  const dup = await findDuplicate(supabase, url.value.canonicalKey, workspaceId, v.id);
   if (dup) return duplicateFail(dup);
 
   const { data, error } = await supabase
@@ -188,7 +204,7 @@ export async function updatePost(input: PostInput & { id: string }): Promise<Act
 
   if (error) {
     if (error.code === "23505") {
-      const again = await findDuplicate(supabase, url.value.canonicalKey, v.id);
+      const again = await findDuplicate(supabase, url.value.canonicalKey, workspaceId, v.id);
       if (again) return duplicateFail(again);
     }
     if (error.code === "23503") {

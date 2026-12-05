@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { leaveCollection, respondToInvite } from "@/server/actions/sharing";
+import { respondToWorkspaceInvite } from "@/server/actions/workspaces";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -59,5 +60,29 @@ export function LeaveCollectionButton({ collectionId, name }: { collectionId: st
         confirmLabel="Leave collection"
       />
     </>
+  );
+}
+
+export function WorkspaceInviteActions({ inviteId, name }: { inviteId: string; name: string }) {
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  function respond(accept: boolean) {
+    startTransition(async () => {
+      const res = await respondToWorkspaceInvite(inviteId, accept);
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(res.message);
+      if (res.data.workspaceId) router.push("/dashboard");
+      router.refresh();
+    });
+  }
+  return (
+    <div className="flex shrink-0 gap-2">
+      <Button variant="outline" size="sm" onClick={() => respond(false)} disabled={pending} aria-label={`Decline invitation to ${name}`}>
+        Decline
+      </Button>
+      <Button size="sm" onClick={() => respond(true)} loading={pending} aria-label={`Join ${name}`}>
+        Join
+      </Button>
+    </div>
   );
 }

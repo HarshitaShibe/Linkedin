@@ -8,6 +8,7 @@ import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result
 import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/server/auth";
 import { consumeRateLimit } from "@/server/rate-limit";
+import { getCurrentSpace, inSpace, VIEW_ONLY } from "@/server/workspace";
 
 const idSchema = z.uuid();
 type TagInput = z.input<typeof tagInputSchema>;
@@ -22,19 +23,21 @@ export async function createTag(input: TagInput): Promise<ActionResult<CreatedTa
   if (!parsed.success) {
     return fail("Please fix the highlighted fields.", { code: "validation", fieldErrors: zodFieldErrors(parsed.error.issues) });
   }
+  const space = await getCurrentSpace();
+  if (!space.canEdit) return fail(VIEW_ONLY, { code: "unauthorized" });
   const supabase = await createClient();
   if (!(await consumeRateLimit(supabase, "tag.write"))) {
     return fail("Too many changes at once. Wait a minute and try again.", { code: "rate_limited" });
   }
   const { data, error } = await supabase
     .from("tags")
-    .insert({ ...parsed.data, user_id: user.id })
+    .insert({ ...parsed.data, user_id: user.id, workspace_id: space.id })
     .select("id,name,color")
     .single();
   if (error) {
     if (error.code === "23505") {
       // Idempotent create: return the existing tag so "type a tag + Enter" never fails.
-      const { data: existing } = await supabase.from("tags").select("id,name,color").ilike("name", parsed.data.name.replace(/[\\%_]/g, "\\$&")).maybeSingle();
+      const { data: existing } = await inSpace(supabase.from("tags").select("id,name,color"), space).ilike("name", parsed.data.name.replace(/[\\%_]/g, "\\$&")).maybeSingle();
       if (existing) return ok(existing);
       return fail(DUPLICATE_NAME, { code: "duplicate", fieldErrors: { name: DUPLICATE_NAME } });
     }

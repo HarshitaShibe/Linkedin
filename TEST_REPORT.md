@@ -6,9 +6,9 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **80 / 80** passed (13 files) |
-| Integration (RLS, account deletion, API tokens, sharing) | `npm run test:integration` | ✅ **45 / 45** passed (3 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **12 / 12** passed (latest run against the dev server on :3000; earlier runs on the production build) |
+| Unit | `npm test` | ✅ **83 / 83** passed (14 files) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces) | `npm run test:integration` | ✅ **58 / 58** passed (4 files) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **13 / 13** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -150,3 +150,21 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 - **Unit `shared-collection.test.ts`:** the payload parser drops unknown fields; share URLs; token format; email normalisation.
 - **E2E `sharing.spec.ts`:** the owner saves a post with a note, turns on the link and invites a second account. Signed out, the link shows the post without the note and has `noindex`. The invitee accepts from Shared with you and sees the read-only view. The link stops working when turned off, and access goes when the owner removes the viewer.
 - **Not automated:** invitation emails (none are sent yet).
+
+## Session 2, later: workspaces (D-026)
+- **The 45 existing integration tests passed unchanged after the migration**, so the personal library behaves as before.
+- **Integration `workspaces.test.ts`** (owner, admin, editor, viewer and an outsider):
+  - The creator becomes owner. Editors add collections, posts and tags; the rows are owned by the workspace owner, with `created_by` set to the editor.
+  - Duplicates are checked per library: the same link can be in a personal library and in a workspace, but not twice in one workspace.
+  - Every member reads workspace content; outsiders read and write nothing. Viewers can't insert, update or delete anything, rename the workspace or invite people.
+  - Personal libraries stay private from co-members. Rows can't move between libraries or reference another library's collections or tags, and nobody can write into a workspace they don't belong to.
+  - `dashboard_stats` counts one library at a time.
+  - Role rules: admins manage editors and viewers; only the owner manages admins; nobody changes the owner; members can't be added or promoted by writing the table directly.
+  - Invitations: only the confirmed invited email sees and accepts them; declining gives no access; inviting an existing member is reported.
+  - Removing and leaving work, and the owner can't leave. Content from a member who deletes their account stays, with `created_by` cleared. Only the owner can delete the workspace, which removes all its content and leaves the owner's personal library alone.
+- **Unit `workspaces.test.ts`:** which roles each role can assign and manage (mirroring the database), and workspace input validation.
+- **E2E `workspaces.spec.ts`:**
+  - Ada creates a workspace from the switcher, invites a viewer and saves a post (the form says notes are visible to the workspace). Her personal library stays empty.
+  - The viewer joins from Shared with you and sees "View only": no Save, favourite or Edit controls, but the post and its note are visible, and the members list shows the owner.
+  - Ada deletes the workspace (the button stays disabled until she types its name). The viewer is switched back to their personal library, and the post is gone.
+- **Not automated:** the editor and admin screens in the browser (their rules are covered by the integration tests).
