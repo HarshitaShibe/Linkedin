@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { Database } from "@/lib/types/database";
 import { publicEnv } from "@/lib/env";
+import { buildCsp, generateNonce } from "@/lib/csp";
 
 const AUTH_PAGES = ["/login", "/signup", "/forgot-password"];
 const PUBLIC_PREFIXES = ["/auth/", "/privacy", "/terms"];
@@ -15,7 +16,23 @@ function isPublicPath(pathname: string) {
  * This is a UX redirect only; authorization is enforced by server code + RLS.
  */
 export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  // Per-request CSP nonce. Next reads it from the request's CSP header and applies it to its own scripts.
+  const nonce = generateNonce();
+  const csp = buildCsp({
+    nonce,
+    supabaseUrl: publicEnv.supabaseUrl,
+    isDev: process.env.NODE_ENV === "development",
+    https: publicEnv.siteUrl.startsWith("https://"),
+  });
+  request.headers.set("x-nonce", nonce);
+  request.headers.set("Content-Security-Policy", csp);
+  const next = () => {
+    const r = NextResponse.next({ request: { headers: request.headers } });
+    r.headers.set("Content-Security-Policy", csp);
+    return r;
+  };
+
+  let response = next();
 
   const supabase = createServerClient<Database>(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
     cookies: {
@@ -24,7 +41,7 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = next();
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
       },
@@ -39,6 +56,7 @@ export async function updateSession(request: NextRequest) {
   const redirectWithCookies = (url: URL) => {
     const r = NextResponse.redirect(url);
     response.cookies.getAll().forEach((c) => r.cookies.set(c));
+    r.headers.set("Cache-Control", "private, no-store");
     return r;
   };
 
