@@ -220,6 +220,26 @@ d("row level security & data isolation", () => {
     expect(r.error).not.toBeNull();
   });
 
+  it("delete_my_account deletes only the caller, with all their data", async () => {
+    const tmp = await makeUser("selfdelete");
+    await tmp.client.from("collections").insert({ name: "c", user_id: tmp.id });
+    await tmp.client.from("saved_posts").insert({ user_id: tmp.id, url: URL_FOR(8), canonical_key: ACT(8), title: "x" });
+    const r = await tmp.client.rpc("delete_my_account");
+    expect(r.error).toBeNull();
+    const { data: user } = await admin.auth.admin.getUserById(tmp.id);
+    expect(user.user).toBeNull();
+    const left = await admin.from("saved_posts").select("id").eq("user_id", tmp.id);
+    expect(left.data).toEqual([]);
+    // Alice is unaffected.
+    const alicePosts = await alice.from("saved_posts").select("id").eq("id", alicePost);
+    expect(alicePosts.data).toHaveLength(1);
+  });
+
+  it("anonymous callers cannot call delete_my_account", async () => {
+    const r = await anon.rpc("delete_my_account");
+    expect(r.error).not.toBeNull();
+  });
+
   it("deleting a user cascades all of their data", async () => {
     const tmp = await makeUser("tmp");
     await tmp.client.from("saved_posts").insert({ user_id: tmp.id, url: URL_FOR(7), canonical_key: ACT(7), title: "bye" });

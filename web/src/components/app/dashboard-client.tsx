@@ -38,7 +38,7 @@ export function DashboardQuickActions() {
 export function PasswordUpdatedToast() {
   const router = useRouter();
   useEffect(() => {
-    toast.success("Password updated");
+    toast.success("Password updated", { id: "password-updated" });
     router.replace("/dashboard");
   }, [router]);
   return null;

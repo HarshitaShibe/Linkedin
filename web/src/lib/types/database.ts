@@ -139,6 +139,9 @@ isOneToOne: false
               "archived_posts": number,"favorite_posts": number,"total_collections": number,"total_posts": number,"total_tags": number
             }[]
                            },
+"delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "set_post_tags":
 { Args: { "p_post_id": string,"p_tag_ids": (string)[] }; Returns: undefined
                            }

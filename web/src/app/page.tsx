@@ -13,7 +13,8 @@ const FEATURES = [
   { icon: Lock, title: "Private by design", body: "We store links and your notes only. No scraping, no LinkedIn login, no tracking." },
 ];
 
-export default function LandingPage() {
+export default async function LandingPage({ searchParams }: PageProps<"/">) {
+  const { account } = await searchParams;
   return (
     <div className="relative min-h-dvh overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-[radial-gradient(55%_60%_at_50%_0%,var(--accent-soft),transparent)]" />
@@ -26,6 +27,11 @@ export default function LandingPage() {
       </header>
 
       <main>
+        {account === "deleted" && (
+          <p role="status" className="mx-auto mt-4 max-w-md rounded-lg border border-border bg-surface px-4 py-2.5 text-center text-sm text-muted shadow-sm">
+            Your account and all of its data have been deleted.
+          </p>
+        )}
         <section className="mx-auto max-w-3xl px-6 pb-20 pt-16 text-center sm:pt-24">
           <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted shadow-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-success" /> Free during beta

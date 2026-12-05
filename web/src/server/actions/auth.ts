@@ -134,3 +134,24 @@ export async function updateProfileAction(_prev: AuthFormState, formData: FormDa
   }
   return { message: "Profile saved." };
 }
+
+const DELETE_PHRASE = "DELETE";
+
+/** Permanently delete the signed-in account and all of its data (cascades in Postgres). */
+export async function deleteAccountAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  if (String(formData.get("confirm") ?? "").trim() !== DELETE_PHRASE) {
+    return { fieldErrors: { confirm: `Type ${DELETE_PHRASE} to confirm.` } };
+  }
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) return { error: "You're signed out. Sign in again." };
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) {
+    logger.error("account.delete_failed", error);
+    return { error: "Could not delete your account. Please try again or contact support." };
+  }
+  logger.info("account.deleted");
+  // The auth user no longer exists; clear the local session cookies.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/?account=deleted");
+}

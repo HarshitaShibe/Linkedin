@@ -8,6 +8,8 @@ export const RATE_LIMITS = {
   "post.write": { limit: 240, windowSeconds: 60 },
   "collection.write": { limit: 60, windowSeconds: 60 },
   "tag.write": { limit: 120, windowSeconds: 60 },
+  export: { limit: 10, windowSeconds: 600 },
+  "account.delete": { limit: 5, windowSeconds: 600 },
 } as const;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;
