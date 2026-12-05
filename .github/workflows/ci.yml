@@ -47,7 +47,7 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0 # pinned: resolving "latest" hits GitHub API rate limits; matches local CLI
       - name: Start Supabase (applies migrations)
         working-directory: .
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
