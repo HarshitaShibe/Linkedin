@@ -1,0 +1,33 @@
+# Development log
+
+## Session 1 — 2026-12-05
+
+**Goal:** go from an empty folder to a working, tested web MVP (foundation + core features).
+
+### Completed
+- Repo set up as a monorepo (`supabase/`, `web/`), git initialised.
+- Next.js 16.5 + React 19 + TypeScript strict + Tailwind v4 scaffold; Cache Components disabled (D-007); security headers.
+- Supabase local stack configured (auth redirect URLs, min password 8, Google provider via env vars).
+- Migrations: schema with RLS, composite FKs, constraints, indexes, trigram search, profile trigger, `set_post_tags`, `dashboard_stats`; Postgres-backed rate limiter.
+- Auth: email/password sign-up/in/out, Google OAuth button, forgot/reset password, `/auth/callback` + `/auth/confirm`, proxy session refresh & route gating, open-redirect protection.
+- Core app: dashboard, all posts / favorites / archive / unsorted views, post detail, collections (list, page, CRUD, colors, icons), tags manager, settings (profile, theme, privacy), landing page, privacy draft, 404, error boundaries, loading skeletons.
+- Save/edit post dialog with live URL validation + duplicate detection, slug-based title suggestion, inline tag creation, collection select, favorite.
+- Post actions: favorite (optimistic), archive with undo, move, delete with confirm, copy link, open (tracks last opened), custom ordering.
+- Search + filters + sort + pagination via URL params (shareable/bookmarkable).
+- Tests: 32 unit, 18 RLS integration, 3 E2E; CI workflow; docs.
+
+### Files created
+- `supabase/config.jsonc`, `supabase/migrations/20261205000001_initial_schema.sql`, `…000002_rate_limiting.sql`
+- `web/src/proxy.ts`, `web/src/lib/*`, `web/src/server/*`, `web/src/components/{ui,app,auth}/*`, `web/src/app/**`
+- `web/tests/integration/rls.test.ts`, `web/tests/e2e/core-flows.spec.ts`, `web/vitest.config.mts`, `web/playwright.config.ts`
+- `.github/workflows/ci.yml`, `web/.env.example`, root docs (README, ARCHITECTURE, DECISIONS, PROJECT_STATUS, TEST_REPORT, DEPLOYMENT, this file)
+
+### Tests executed
+See TEST_REPORT.md — all suites green (typecheck, lint, 32 unit, 18 integration, 3 E2E, production build).
+
+### Issues hit
+- Docker Desktop failed to start (stale AF_UNIX socket files it couldn't delete). Fixed by renaming `%LOCALAPPDATA%\Docker\run` and `%LOCALAPPDATA%\docker-secrets-engine` and relaunching.
+- Later in the session I stopped processes listening on the E2E/preview ports by PID without checking their names; one belonged to Docker Desktop, which then exited. Restarted it; no data lost (Supabase data lives in a Docker volume). Lesson: stop only processes I started, by name.
+
+### Next recommended steps
+See PROJECT_STATUS.md › Prioritised task list.

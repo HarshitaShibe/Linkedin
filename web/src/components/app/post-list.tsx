@@ -1,0 +1,216 @@
+"use client";
+
+import { useTransition } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeft, ChevronRight, Inbox, Plus, SearchX, X } from "lucide-react";
+import { toast } from "sonner";
+import type { PostWithRelations } from "@/server/queries";
+import { setPostPosition } from "@/server/actions/posts";
+import { PostCard } from "./post-card";
+import { useLibrary } from "./library-context";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { EmptyState, TagChip } from "@/components/ui/misc";
+import { Select } from "@/components/ui/input";
+import { SORTS, type SortKey } from "@/lib/validation";
+import { cn, pluralize } from "@/lib/utils";
+
+const SORT_LABELS: Record<SortKey, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  title: "Title A–Z",
+  custom: "Custom order",
+  recently_opened: "Recently opened",
+};
+
+export function useUpdateParams() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const sp = useSearchParams();
+  const [pending, startTransition] = useTransition();
+  function update(patch: Record<string, string | null>) {
+    const params = new URLSearchParams(sp.toString());
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null || v === "") params.delete(k);
+      else params.set(k, v);
+    }
+    if (!("page" in patch)) params.delete("page");
+    const qs = params.toString();
+    startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname));
+  }
+  return { update, pending, sp };
+}
+
+export function FilterBar({ total, hideCollectionFilter }: { total: number; hideCollectionFilter?: boolean }) {
+  const { update, pending, sp } = useUpdateParams();
+  const { tags, collections } = useLibrary();
+  const q = sp.get("q");
+  const sort = (sp.get("sort") as SortKey) || "newest";
+  const activeTagIds = (sp.get("tag") ?? "").split(",").filter(Boolean);
+  const activeTags = tags.filter((t) => activeTagIds.includes(t.id));
+  const collection = sp.get("collection");
+
+  return (
+    <div className={cn("mb-5 space-y-3 transition-opacity", pending && "opacity-60")}>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-auto text-[13px] text-muted" aria-live="polite">
+          {pluralize(total, "post")}
+          {q && (
+            <>
+              {" "}matching <span className="font-medium text-fg">“{q}”</span>
+            </>
+          )}
+        </p>
+        {!hideCollectionFilter && (
+          <Select aria-label="Filter by collection" className="h-8 w-auto min-w-36 text-[13px]" value={collection ?? ""} onChange={(e) => update({ collection: e.target.value || null })}>
+            <option value="">All collections</option>
+            <option value="none">Unsorted</option>
+            {collections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </Select>
+        )}
+        <Select aria-label="Filter by tag" className="h-8 w-auto min-w-28 text-[13px]" value="" onChange={(e) => e.target.value && update({ tag: [...activeTagIds, e.target.value].join(",") })}>
+          <option value="">{activeTagIds.length ? "Add tag…" : "Any tag"}</option>
+          {tags
+            .filter((t) => !activeTagIds.includes(t.id))
+            .map((t) => (
+              <option key={t.id} value={t.id}>
+                #{t.name}
+              </option>
+            ))}
+        </Select>
+        <Select aria-label="Sort posts" className="h-8 w-auto text-[13px]" value={sort} onChange={(e) => update({ sort: e.target.value === "newest" ? null : e.target.value })}>
+          {SORTS.map((s) => (
+            <option key={s} value={s}>
+              {SORT_LABELS[s]}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {(q || activeTags.length > 0) && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {q && (
+            <FilterPill onRemove={() => update({ q: null })} label={`Search: ${q}`}>
+              “{q}”
+            </FilterPill>
+          )}
+          {activeTags.map((t) => (
+            <FilterPill key={t.id} label={`Tag ${t.name}`} onRemove={() => update({ tag: activeTagIds.filter((id) => id !== t.id).join(",") || null })}>
+              <TagChip name={t.name} color={t.color} className="h-auto bg-transparent px-0" />
+            </FilterPill>
+          ))}
+          <button className="ml-1 text-xs text-muted hover:text-fg" onClick={() => update({ q: null, tag: null })}>
+            Clear filters
+          </button>
+          {activeTags.length > 1 && <span className="text-xs text-faint">· showing posts with any of these tags</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FilterPill({ children, onRemove, label }: { children: React.ReactNode; onRemove: () => void; label: string }) {
+  return (
+    <span className="inline-flex h-7 items-center gap-1 rounded-lg border border-border bg-surface pl-2.5 pr-1 text-[13px] shadow-sm">
+      {children}
+      <button onClick={onRemove} aria-label={`Remove filter: ${label}`} className="rounded p-0.5 text-faint hover:bg-surface-2 hover:text-fg">
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </span>
+  );
+}
+
+export function PostGrid({
+  posts,
+  page,
+  pageCount,
+  showCollection = true,
+  emptyState,
+}: {
+  posts: PostWithRelations[];
+  page: number;
+  pageCount: number;
+  showCollection?: boolean;
+  emptyState: React.ReactNode;
+}) {
+  const { update, sp } = useUpdateParams();
+  const isCustom = sp.get("sort") === "custom";
+  const [, startTransition] = useTransition();
+
+  function moveTo(index: number, dir: -1 | 1) {
+    const target = index + dir;
+    if (target < 0 || target >= posts.length) return;
+    // New position sits beyond the neighbour we're swapping with (fractional indexing).
+    const neighbour = posts[target];
+    const beyond = posts[target + dir];
+    const pos = beyond ? (neighbour.position + beyond.position) / 2 : neighbour.position + dir;
+    startTransition(async () => {
+      const res = await setPostPosition(posts[index].id, pos);
+      if (!res.ok) toast.error(res.error);
+    });
+  }
+
+  if (posts.length === 0) return <>{emptyState}</>;
+
+  return (
+    <>
+      <div className="grid gap-3 md:grid-cols-2">
+        {posts.map((p, i) => (
+          <PostCard
+            key={p.id}
+            post={p}
+            showCollection={showCollection}
+            reorder={isCustom ? { onUp: i > 0 ? () => moveTo(i, -1) : undefined, onDown: i < posts.length - 1 ? () => moveTo(i, 1) : undefined } : undefined}
+          />
+        ))}
+      </div>
+      {pageCount > 1 && (
+        <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => update({ page: page - 1 > 1 ? String(page - 1) : null })}>
+            <ChevronLeft className="h-4 w-4" /> Previous
+          </Button>
+          <span className="px-2 text-[13px] tabular-nums text-muted">
+            Page {page} of {pageCount}
+          </span>
+          <Button variant="outline" size="sm" disabled={page >= pageCount} onClick={() => update({ page: String(page + 1) })}>
+            Next <ChevronRight className="h-4 w-4" />
+          </Button>
+        </nav>
+      )}
+    </>
+  );
+}
+
+export function PostsEmptyState({ filtered, archived, collectionId }: { filtered: boolean; archived?: boolean; collectionId?: string }) {
+  const { openNewPost } = useLibrary();
+  const pathname = usePathname();
+  if (filtered)
+    return (
+      <EmptyState
+        icon={<SearchX className="h-5 w-5" />}
+        title="No matching posts"
+        description="Try a different search term, or remove some filters."
+        action={
+          <Link href={pathname} className={buttonClasses("outline")}>
+            Clear filters
+          </Link>
+        }
+      />
+    );
+  if (archived) return <EmptyState icon={<Inbox className="h-5 w-5" />} title="Archive is empty" description="Archive posts you're done with to keep your library focused. They stay searchable here." />;
+  return (
+    <EmptyState
+      icon={<Inbox className="h-5 w-5" />}
+      title={collectionId ? "This collection is empty" : "Your library is empty"}
+      description="Copy a LinkedIn post's link (••• → Copy link to post) and save it here with your own notes and tags."
+      action={
+        <Button onClick={() => openNewPost({ collectionId: collectionId ?? null })}>
+          <Plus className="h-4 w-4" /> Save your first post
+        </Button>
+      }
+    />
+  );
+}

@@ -1,0 +1,103 @@
+# Architecture
+
+Postshelf (working name for "LinkedIn Post Organizer") is a multi-tenant SaaS web app for saving LinkedIn post **links** with user-written metadata. It never stores, fetches or scrapes LinkedIn content.
+
+## System overview
+
+```
+Browser ──HTTPS──▶ Next.js 16 on Vercel ─────────────▶ Supabase
+  (React 19 UI)     ├─ proxy.ts  (session refresh,       ├─ Auth (email+password, Google OAuth)
+                    │             route gating)          ├─ PostgREST  ◀── every query carries the
+                    ├─ Server Components (reads)         │               user's JWT → RLS applies
+                    ├─ Server Actions (writes, zod)      └─ Postgres 17 (RLS, constraints, RPCs)
+                    └─ Route handlers (/auth/*)
+```
+
+- **No service-role key at runtime.** The app only uses the publishable (anon) key plus the signed-in user's session cookie. Every read and write is executed *as the user*, so Postgres Row Level Security is the authorization boundary — not application code.
+- **Defence in depth:** zod validation in Server Actions → Postgres `CHECK` constraints → RLS policies → composite foreign keys that make cross-user references impossible.
+
+## Repository layout
+
+```
+linkedin/
+├─ supabase/
+│  ├─ config.jsonc              # local stack config (auth redirect URLs, Google provider)
+│  └─ migrations/               # version-controlled schema (applied in order)
+├─ web/                         # Next.js app
+│  ├─ src/proxy.ts              # Next 16 "proxy" (formerly middleware): session refresh + redirects
+│  ├─ src/app/
+│  │  ├─ page.tsx               # public landing page
+│  │  ├─ (auth)/…               # login, signup, forgot-password, reset-password
+│  │  ├─ auth/callback|confirm  # OAuth / email-link handlers (PKCE code + token_hash)
+│  │  └─ (app)/…                # authenticated app: dashboard, posts, collections, tags, settings
+│  ├─ src/server/
+│  │  ├─ auth.ts                # getSessionUser() (JWT verified via getClaims), requireUser()
+│  │  ├─ queries.ts             # all reads (RLS-scoped)
+│  │  ├─ rate-limit.ts          # Postgres-backed rate limiter
+│  │  └─ actions/*.ts           # all writes ("use server"), validated, rate-limited
+│  ├─ src/lib/
+│  │  ├─ linkedin-url.ts        # URL parsing, normalisation, canonical key (duplicate detection)
+│  │  ├─ validation.ts          # zod schemas shared by client and server
+│  │  ├─ supabase/{client,server,proxy}.ts
+│  │  └─ types/database.ts      # generated from the local DB (npm run db:types)
+│  ├─ src/components/{ui,app,auth}
+│  └─ tests/{integration,e2e}
+└─ .github/workflows/ci.yml
+```
+
+## Data model
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `profiles` | 1:1 with `auth.users` (name, avatar) | created by `on_auth_user_created` trigger |
+| `collections` | user folders | unique `(user_id, lower(trim(name)))`, color enum, `last_accessed_at` |
+| `saved_posts` | a saved link + user metadata | `url` must start `https://(www.)linkedin.com/`; unique `(user_id, canonical_key)`; generated `search_text`; trigram index |
+| `tags` | user labels | unique `(user_id, lower(trim(name)))` |
+| `post_tags` | M:N posts↔tags | PK `(post_id, tag_id)` |
+| `rate_limits` | fixed-window counters | no direct access; only via `consume_rate_limit()` |
+
+**Relationship model:** a post belongs to **zero or one** collection (`saved_posts.collection_id`), and to **many** tags. One-collection-per-post keeps "move to collection" unambiguous; tags provide the many-to-many dimension. See DECISIONS D-003.
+
+**Cross-tenant safety via composite FKs.** Every child row carries `user_id`, and references use `(id, user_id)`:
+`saved_posts(collection_id, user_id) → collections(id, user_id)` and `post_tags(post_id|tag_id, user_id) → saved_posts|tags(id, user_id)`. A user physically cannot attach their post to someone else's collection or tag, even through a bug. Deleting a collection uses `ON DELETE SET NULL (collection_id)` (PG15+) so posts survive and keep their owner.
+
+**RLS:** every table has RLS enabled with owner-only policies using `(select auth.uid())` (evaluated once per statement). `anon` has all grants revoked.
+
+**RPCs** (all `security invoker` except the rate limiter):
+- `set_post_tags(post_id, tag_ids[])` — atomic replace of a post's tags.
+- `dashboard_stats()` — counters in one round trip.
+- `consume_rate_limit(action, limit, window)` — `security definer`, bucket key is always prefixed with `auth.uid()`.
+
+## Duplicate detection
+
+`parseLinkedInUrl()` turns any accepted LinkedIn URL into `{ url, canonicalKey }`:
+- Posts: the activity/ugcPost/share URN is extracted from either `/feed/update/urn:li:activity:…` or the `/posts/…-activity-<id>-…` slug → `canonicalKey = "urn:li:activity:<id>"`. Share links, feed links, tracking params, `m.`/country subdomains all collapse to the same key.
+- Articles/newsletters/events: normalised URL (https, `www`, no query/fragment, trailing slash).
+- The form checks duplicates live (debounced server action); the DB unique index is the final guarantee (race-safe).
+
+## Request flow (save a post)
+
+1. Client form validates the URL locally (same parser) and shows the duplicate status live.
+2. `createPost` server action: verify session (`getClaims`) → zod → parse URL → rate-limit RPC → duplicate lookup → insert (RLS `with check`) → `set_post_tags` → `revalidatePath`.
+3. Errors map to typed results (`validation`, `duplicate`, `rate_limited`, `unauthorized`, `server`) rendered as field errors / toasts. Unexpected DB errors are logged as structured JSON (no URLs, notes or tokens in logs).
+
+## Auth
+
+- Email + password, Google OAuth (Supabase provider), password reset via email link.
+- `@supabase/ssr` cookie sessions. `proxy.ts` refreshes the session on every request and redirects signed-out users away from app routes (UX only — authorization is enforced by RLS).
+- `/auth/callback` exchanges PKCE codes (OAuth, confirmation, recovery); `/auth/confirm` supports token-hash email templates. All `next=` redirects pass through `safeNextPath()` (no open redirects).
+- Auth errors never reveal whether an email exists.
+
+## Rendering
+
+All app routes are dynamic and per-user. Next 16's Cache Components is **off** (D-007). Reads happen in Server Components; mutations are Server Actions followed by `revalidatePath("/", "layout")` so the sidebar counts, dashboard and lists stay consistent.
+
+## Security headers
+
+`next.config.ts` sets HSTS, `X-Frame-Options: DENY`, `nosniff`, strict referrer policy and a restrictive Permissions-Policy. A CSP is a pending task (see PROJECT_STATUS).
+
+## Chrome extension (Phase 2 — design only)
+
+- Manifest V3, `activeTab` permission only (reads the active tab URL when the user clicks the action; no host permissions on linkedin.com, no content scripts, no cookies).
+- Auth: user creates a **personal access token** in Settings (stored hashed in a new `api_tokens` table); the extension stores it in `chrome.storage.local`. Calls `POST /api/v1/posts` with `Authorization: Bearer`. The API route resolves the token server-side and performs the insert under that user's identity (RPC that checks the token hash) — still no service-role key in the request path.
+- The same `parseLinkedInUrl` module is shared for validation/duplicates.

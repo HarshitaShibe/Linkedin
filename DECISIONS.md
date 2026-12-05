@@ -1,0 +1,48 @@
+# Technical decisions
+
+Format: context → decision → consequences. Newest at the bottom. Items marked **NEEDS YOUR INPUT** are open.
+
+### D-001 — Monorepo: `supabase/` + `web/` (+ `extension/` later)
+Database migrations, web app and the future extension version together. `web/` is the Vercel root directory.
+
+### D-002 — Store links and user metadata only
+Per product rules: no scraping, no automatic content fetch, no LinkedIn cookies or private APIs. Title suggestions are derived **only from the URL slug** (pure string parsing). Author handle likewise from the URL. Enforced in the DB too: `url` must match `^https://(www\.)?linkedin\.com/`.
+
+### D-003 — One collection per post, many tags per post
+`saved_posts.collection_id` (nullable) instead of a `collection_posts` join table. Makes "move to collection", per-collection counts and collection-scoped search simple and unambiguous; tags already provide many-to-many organisation. Can migrate to a join table later without breaking the UI model if multi-collection membership becomes a requirement.
+
+### D-004 — Composite foreign keys for tenant isolation
+`(id, user_id)` unique keys + composite FKs make cross-user references impossible at the schema level, complementing RLS. Requires PG15+ for `ON DELETE SET NULL (collection_id)`.
+
+### D-005 — Canonical key for duplicate detection
+Posts keyed by URN (`urn:li:activity:<id>`) extracted from either URL form; other content types by normalised URL. Unique index `(user_id, canonical_key)` is the source of truth; the form does a live, debounced pre-check for UX. `lnkd.in` short links are rejected (resolving them would require fetching).
+
+### D-006 — No service-role key in the app
+All runtime access uses the publishable key + user session, so RLS always applies. The secret key is only used by local integration tests to create/delete test users.
+
+### D-007 — Next.js 16 Cache Components disabled
+The scaffold enables `cacheComponents`. Every page here is per-user and dynamic, so the extra Suspense/`use cache: private` choreography adds risk without benefit for an MVP. Revisit for the public landing page if performance requires.
+
+### D-008 — Server Actions for mutations, typed results
+Writes go through `"use server"` actions returning `ActionResult` (`ok` / typed error code + field errors), never throwing to the client. A versioned REST API (`/api/v1`) will be added for the Chrome extension only.
+
+### D-009 — Postgres-backed rate limiting
+`consume_rate_limit()` (fixed window, per user+action) works across serverless instances with no extra infrastructure (no Redis/Upstash cost). Fails open on infra errors because RLS — not the limiter — is the security boundary. Supabase Auth applies its own rate limits to sign-in/sign-up/reset.
+
+### D-010 — Product name "Postshelf" (working name) — **NEEDS YOUR INPUT**
+LinkedIn's trademark guidelines don't allow third-party products to use "LinkedIn" in their name or branding. The UI uses the working name **Postshelf** (single constant in `web/src/lib/site.ts`) and describes itself as "for LinkedIn posts" with a "not affiliated with LinkedIn" footer. Pick a final name/domain before launch.
+
+### D-011 — Search: trigram `ILIKE` over a generated column
+`search_text = lower(title || description || notes || author)` with a `pg_trgm` GIN index. Substring matching suits short user-written text better than full-text stemming. User input is LIKE-escaped. Upgrade path: `websearch_to_tsquery` + ranking if libraries get large.
+
+### D-012 — Tag filter semantics: "any of"
+Selecting multiple tags shows posts having **any** of them (PostgREST inner-join filter); the UI says so. "All of" requires an RPC — deferred until users ask.
+
+### D-013 — Custom ordering via fractional positions
+`position double precision`; moving a post sets it between its neighbours (no bulk renumbering). New posts get `-epoch` so they appear first in custom order.
+
+### D-014 — Native `<dialog>` for modals
+Gives focus trapping, Esc handling and inert background without a UI library; keeps the bundle small and the look custom.
+
+### D-015 — Testing pyramid
+Unit (Vitest + Testing Library) for parsing/validation/components; **integration tests against a real local Supabase** for RLS (two real users through PostgREST); Playwright E2E for critical journeys including cross-user isolation through the UI.

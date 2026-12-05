@@ -1,0 +1,201 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { escapeLike, type PostFilters } from "@/lib/validation";
+import { logger } from "@/lib/logger";
+import type { Tables } from "@/lib/types/database";
+
+export const PAGE_SIZE = 30;
+
+export type Tag = Pick<Tables<"tags">, "id" | "name" | "color">;
+export type CollectionRef = Pick<Tables<"collections">, "id" | "name" | "color" | "icon">;
+
+export type PostWithRelations = Tables<"saved_posts"> & {
+  collection: CollectionRef | null;
+  tags: Tag[];
+};
+
+export type CollectionWithCount = Tables<"collections"> & { post_count: number };
+export type TagWithCount = Tag & { post_count: number; created_at: string };
+
+const POST_SELECT =
+  "id,user_id,collection_id,url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,created_at,updated_at,search_text," +
+  "collection:collections(id,name,color,icon)," +
+  "post_tags(tag:tags(id,name,color))";
+
+type RawPost = Tables<"saved_posts"> & {
+  collection: CollectionRef | null;
+  post_tags: { tag: Tag | null }[];
+};
+
+function shapePost(raw: RawPost): PostWithRelations {
+  const { post_tags, ...rest } = raw;
+  const tags = (post_tags ?? [])
+    .map((pt) => pt.tag)
+    .filter((t): t is Tag => Boolean(t))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { ...rest, tags };
+}
+
+export class DataError extends Error {
+  constructor(message: string, readonly cause?: unknown) {
+    super(message);
+    this.name = "DataError";
+  }
+}
+
+export async function listPosts(filters: PostFilters, opts: { pageSize?: number } = {}) {
+  const supabase = await createClient();
+  const pageSize = opts.pageSize ?? PAGE_SIZE;
+  const page = filters.page ?? 1;
+  const from = (page - 1) * pageSize;
+
+  const select = filters.tag?.length ? `${POST_SELECT},tag_filter:post_tags!inner(tag_id)` : POST_SELECT;
+  let query = supabase.from("saved_posts").select(select, { count: "exact" });
+
+  query = query.eq("is_archived", filters.archived === "1");
+  if (filters.favorites === "1") query = query.eq("is_favorite", true);
+  if (filters.collection === "none") query = query.is("collection_id", null);
+  else if (filters.collection) query = query.eq("collection_id", filters.collection);
+  if (filters.tag?.length) query = query.in("tag_filter.tag_id", filters.tag);
+  if (filters.q) query = query.ilike("search_text", `%${escapeLike(filters.q.toLowerCase())}%`);
+
+  switch (filters.sort ?? "newest") {
+    case "oldest":
+      query = query.order("created_at", { ascending: true });
+      break;
+    case "title":
+      query = query.order("title", { ascending: true }).order("created_at", { ascending: false });
+      break;
+    case "custom":
+      query = query.order("position", { ascending: true }).order("created_at", { ascending: false });
+      break;
+    case "recently_opened":
+      query = query.order("last_opened_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false });
+      break;
+    default:
+      query = query.order("created_at", { ascending: false });
+  }
+  query = query.order("id", { ascending: true }).range(from, from + pageSize - 1);
+
+  const { data, error, count } = await query;
+  if (error) {
+    logger.error("posts.list_failed", error);
+    throw new DataError("Could not load posts.", error);
+  }
+  const rows = (data ?? []) as unknown as (RawPost & { tag_filter?: unknown })[];
+  const posts = rows.map((r) => {
+    delete r.tag_filter;
+    return shapePost(r);
+  });
+  const total = count ?? 0;
+  return { posts, total, page, pageSize, pageCount: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+export async function getPost(id: string): Promise<PostWithRelations | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("saved_posts").select(POST_SELECT).eq("id", id).maybeSingle();
+  if (error) {
+    logger.error("posts.get_failed", error);
+    throw new DataError("Could not load post.", error);
+  }
+  return data ? shapePost(data as unknown as RawPost) : null;
+}
+
+export async function listCollections(): Promise<CollectionWithCount[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("collections")
+    .select("*, saved_posts(count)")
+    .eq("saved_posts.is_archived", false)
+    .order("position", { ascending: true })
+    .order("name", { ascending: true });
+  if (error) {
+    logger.error("collections.list_failed", error);
+    throw new DataError("Could not load collections.", error);
+  }
+  return (data ?? []).map((c) => {
+    const { saved_posts, ...rest } = c as typeof c & { saved_posts: { count: number }[] };
+    return { ...rest, post_count: saved_posts?.[0]?.count ?? 0 };
+  });
+}
+
+export async function getCollection(id: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("collections").select("*").eq("id", id).maybeSingle();
+  if (error) {
+    logger.error("collections.get_failed", error);
+    throw new DataError("Could not load collection.", error);
+  }
+  return data;
+}
+
+export async function listTags(): Promise<TagWithCount[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tags")
+    .select("id,name,color,created_at, post_tags(count)")
+    .order("name", { ascending: true });
+  if (error) {
+    logger.error("tags.list_failed", error);
+    throw new DataError("Could not load tags.", error);
+  }
+  return (data ?? []).map((t) => {
+    const { post_tags, ...rest } = t as typeof t & { post_tags: { count: number }[] };
+    return { ...rest, post_count: post_tags?.[0]?.count ?? 0 };
+  });
+}
+
+export async function getDashboardData() {
+  const supabase = await createClient();
+  const [stats, recent, favorites, collections] = await Promise.all([
+    supabase.rpc("dashboard_stats"),
+    supabase
+      .from("saved_posts")
+      .select(POST_SELECT)
+      .eq("is_archived", false)
+      .order("created_at", { ascending: false })
+      .limit(6),
+    supabase
+      .from("saved_posts")
+      .select(POST_SELECT)
+      .eq("is_archived", false)
+      .eq("is_favorite", true)
+      .order("updated_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("collections")
+      .select("*, saved_posts(count)")
+      .eq("saved_posts.is_archived", false)
+      .order("last_accessed_at", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false })
+      .limit(6),
+  ]);
+  for (const r of [stats, recent, favorites, collections]) {
+    if (r.error) {
+      logger.error("dashboard.load_failed", r.error);
+      throw new DataError("Could not load dashboard.", r.error);
+    }
+  }
+  const s = stats.data?.[0];
+  return {
+    stats: {
+      totalPosts: Number(s?.total_posts ?? 0),
+      favoritePosts: Number(s?.favorite_posts ?? 0),
+      archivedPosts: Number(s?.archived_posts ?? 0),
+      totalCollections: Number(s?.total_collections ?? 0),
+      totalTags: Number(s?.total_tags ?? 0),
+    },
+    recent: ((recent.data ?? []) as unknown as RawPost[]).map(shapePost),
+    favorites: ((favorites.data ?? []) as unknown as RawPost[]).map(shapePost),
+    collections: (collections.data ?? []).map((c) => {
+      const { saved_posts, ...rest } = c as typeof c & { saved_posts: { count: number }[] };
+      return { ...rest, post_count: saved_posts?.[0]?.count ?? 0 } as CollectionWithCount;
+    }),
+  };
+}
+
+export async function getProfile(userId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  return data;
+}

@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { requireUser } from "@/server/auth";
+import { getProfile } from "@/server/queries";
+import { PageHeader } from "@/components/ui/misc";
+import { ProfileForm } from "@/components/app/settings-forms";
+import { ThemeToggle } from "@/components/app/theme-toggle";
+
+export const metadata: Metadata = { title: "Settings" };
+
+export default async function SettingsPage() {
+  const user = await requireUser();
+  const profile = await getProfile(user.id);
+  return (
+    <div className="max-w-2xl">
+      <PageHeader title="Settings" />
+      <div className="space-y-6">
+        <Section title="Profile" description="How you appear in the app.">
+          <ProfileForm displayName={profile?.display_name ?? ""} email={user.email ?? ""} />
+        </Section>
+        <Section title="Appearance" description="Choose light, dark, or follow your system.">
+          <ThemeToggle />
+        </Section>
+        <Section title="Privacy" description="What we store.">
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+            <li>Only the LinkedIn post link and the titles, notes, tags and collections you write.</li>
+            <li>We never read, copy or scrape the content of LinkedIn posts, and never touch your LinkedIn account.</li>
+            <li>Your library is private to your account, enforced at the database level.</li>
+          </ul>
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+      <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+      <p className="mb-4 mt-0.5 text-[13px] text-muted">{description}</p>
+      {children}
+    </section>
+  );
+}

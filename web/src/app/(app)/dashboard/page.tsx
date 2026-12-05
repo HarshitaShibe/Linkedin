@@ -1,0 +1,133 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, Archive, Folder, Hash, Inbox, Star } from "lucide-react";
+import { getDashboardData } from "@/server/queries";
+import { requireUser } from "@/server/auth";
+import { getProfile } from "@/server/queries";
+import { PostCard } from "@/components/app/post-card";
+import { PostsEmptyState } from "@/components/app/post-list";
+import { DashboardQuickActions, Greeting, PasswordUpdatedToast } from "@/components/app/dashboard-client";
+import { ColorDot } from "@/components/ui/misc";
+import { pluralize, timeAgo } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Dashboard" };
+
+export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
+  const user = await requireUser();
+  const [{ stats, recent, favorites, collections }, profile, sp] = await Promise.all([getDashboardData(), getProfile(user.id), searchParams]);
+  const firstName = profile?.display_name?.split(" ")[0];
+
+  const statCards = [
+    { label: "Saved posts", value: stats.totalPosts, href: "/posts", icon: Inbox },
+    { label: "Collections", value: stats.totalCollections, href: "/collections", icon: Folder },
+    { label: "Favorites", value: stats.favoritePosts, href: "/posts?favorites=1", icon: Star },
+    { label: "Tags", value: stats.totalTags, href: "/tags", icon: Hash },
+  ];
+
+  return (
+    <div className="space-y-10">
+      {sp.password === "updated" && <PasswordUpdatedToast />}
+      <section>
+        <h1 className="text-[22px] font-semibold tracking-tight">
+          <Greeting />
+          {firstName ? `, ${firstName}` : ""}
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          {stats.totalPosts === 0 ? "Let's start building your library." : `You've kept ${pluralize(stats.totalPosts, "post")} worth coming back to.`}
+        </p>
+      </section>
+
+      <section aria-label="Overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {statCards.map(({ label, value, href, icon: Icon }) => (
+          <Link key={label} href={href} className="group rounded-xl border border-border bg-surface p-4 shadow-sm transition-colors hover:border-border-strong">
+            <div className="flex items-center justify-between text-[13px] text-muted">
+              {label}
+              <Icon className="h-4 w-4 text-faint transition-colors group-hover:text-fg" aria-hidden />
+            </div>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">{value.toLocaleString()}</p>
+          </Link>
+        ))}
+      </section>
+
+      <DashboardQuickActions />
+
+      <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
+        <section aria-labelledby="recent-heading">
+          <SectionHeader id="recent-heading" title="Recently saved" href="/posts" />
+          {recent.length === 0 ? (
+            <PostsEmptyState filtered={false} />
+          ) : (
+            <div className="grid gap-3">
+              {recent.map((p) => (
+                <PostCard key={p.id} post={p} />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <div className="space-y-10">
+          <section aria-labelledby="collections-heading">
+            <SectionHeader id="collections-heading" title="Recent collections" href="/collections" />
+            {collections.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border-strong p-4 text-[13px] text-muted">Collections group related posts. Create one from the sidebar.</p>
+            ) : (
+              <ul className="space-y-1">
+                {collections.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/collections/${c.id}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-sm">{c.icon || <ColorDot color={c.color} className="h-2.5 w-2.5" />}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-medium">{c.name}</span>
+                        <span className="block text-xs text-faint">
+                          {pluralize(c.post_count, "post")}
+                          {c.last_accessed_at ? ` · opened ${timeAgo(c.last_accessed_at)}` : ""}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="favorites-heading">
+            <SectionHeader id="favorites-heading" title="Favorites" href="/posts?favorites=1" />
+            {favorites.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border-strong p-4 text-[13px] text-muted">Star a post to pin it here.</p>
+            ) : (
+              <ul className="space-y-1">
+                {favorites.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/posts/${p.id}`} className="flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-surface-2">
+                      <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-amber-500 text-amber-500" aria-hidden />
+                      <span className="line-clamp-2 text-[13.5px]">{p.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {stats.archivedPosts > 0 && (
+            <Link href="/posts?archived=1" className="flex items-center gap-2 text-[13px] text-muted hover:text-fg">
+              <Archive className="h-3.5 w-3.5" aria-hidden /> {pluralize(stats.archivedPosts, "archived post")}
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionHeader({ id, title, href }: { id: string; title: string; href: string }) {
+  return (
+    <div className="mb-3 flex items-center justify-between">
+      <h2 id={id} className="text-[13px] font-semibold uppercase tracking-wider text-faint">
+        {title}
+      </h2>
+      <Link href={href} className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-fg">
+        View all <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+      </Link>
+    </div>
+  );
+}
