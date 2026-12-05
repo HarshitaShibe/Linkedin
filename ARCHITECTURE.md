@@ -121,6 +121,12 @@ popup / context menu ──Bearer psk_…──▶ /api/v1/* (Next.js route, pub
 - **Manifest V3:**
   - Permissions are `activeTab` (the tab URL only, on click or shortcut), `storage` and `contextMenus`.
   - Host permission only for the web app's origin. No content scripts, cookies or linkedin.com access.
+- **Entry points:**
+  - Toolbar popup (active tab URL) and Alt+Shift+S.
+  - Right-click menu "Save to Postshelf", restricted by `targetUrlPatterns` to post/article links. It opens the **side panel** (`chrome.sidePanel.open`, called synchronously inside the click handler) at `popup.html?panel=1`.
+  - Handover: the clicked URL goes through `chrome.storage.session`; the panel takes it once on load, or on change if it's already open.
+  - Panel flow: URL step (editable) → Continue → the same lookup, duplicate and save views as the popup.
+  - If the side panel can't open, the extension falls back to a popup window. (D-021)
 - **Connect:**
   - `/extension/connect?ext=<id>` (signed in, allow-listed ID) calls `create_api_token`, then `chrome.runtime.sendMessage(id, {token, apiBase})`.
   - The extension's background worker checks that the sender origin is in its allowlist and equals `apiBase`, then stores both in `chrome.storage.local`.

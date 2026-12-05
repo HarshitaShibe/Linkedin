@@ -63,7 +63,7 @@ _Last updated: 2026-12-05 (session 2)_
 
 **Productivity** — [x] favorites · [x] archive + undo · [x] notes · [x] copy URL · [x] quick open · [x] keyboard shortcuts · [x] export CSV/JSON
 
-**Extension** — [x] detect current post URL (activeTab) · [x] save to account · [x] collection + tag selection · [x] success/duplicate/error states · [x] secure connect (hashed, revocable token; origin-bound) · [x] context menu · [x] keyboard shortcut
+**Extension** — [x] right-click "Save to Postshelf" on post links → side panel with URL filled in → Continue → organise → save (D-021) · [x] detect current post URL (activeTab) · [x] save to account · [x] collection + tag selection · [x] success/duplicate/error states · [x] secure connect (hashed, revocable token; origin-bound) · [x] context menu · [x] keyboard shortcut
 
 **UX** — [x] light/dark/system · [x] responsive + mobile drawer · [x] skeletons · [x] empty states · [x] toasts · [x] accessible dialogs/forms · [x] error boundaries · [x] 404
 

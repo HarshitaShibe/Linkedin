@@ -4,7 +4,9 @@ import { DEFAULT_APP_ORIGIN } from "./config.js";
 const view = document.getElementById("view");
 const footer = document.getElementById("footer");
 const params = new URLSearchParams(location.search);
-if (params.get("window")) document.body.classList.add("window");
+// Opened as the side panel (context menu) rather than the toolbar popup.
+const isPanel = params.get("panel") === "1";
+if (params.get("window") || isPanel) document.body.classList.add("window");
 
 function render(templateId, fill) {
   const node = document.getElementById(templateId).content.cloneNode(true);
@@ -115,6 +117,33 @@ function showForm(session, library, lookup) {
   });
 }
 
+// Side panel step 1: the link that was right-clicked (editable), or an empty field to paste one.
+function showUrlStep(session, url) {
+  render("tpl-url", (n) => {
+    slot(n, "hint").textContent = url
+      ? "Detected from the link you right-clicked. Check it, then continue."
+      : "On LinkedIn, right-click a post's link (for example its timestamp) and choose Save to Postshelf. Or paste a post link here.";
+    const input = n.querySelector("#post-url");
+    const button = n.querySelector('[data-action="continue"]');
+    input.value = url ?? "";
+    const sync = () => (button.disabled = !input.value.trim());
+    const go = () => input.value.trim() && start(session, input.value.trim());
+    input.addEventListener("input", sync);
+    input.addEventListener("keydown", (e) => e.key === "Enter" && go());
+    button.addEventListener("click", go);
+    sync();
+    queueMicrotask(() => (url ? button : input).focus());
+  });
+}
+
+// The background worker leaves the right-clicked URL in session storage; take it once.
+async function takePendingUrl() {
+  const { pendingUrl } = await chrome.storage.session.get("pendingUrl");
+  if (!pendingUrl) return null;
+  await chrome.storage.session.remove("pendingUrl");
+  return typeof pendingUrl.url === "string" ? pendingUrl.url : null;
+}
+
 async function start(session, url) {
   view.replaceChildren(Object.assign(document.createElement("p"), { className: "muted center", textContent: "Loading…" }));
   try {
@@ -152,6 +181,27 @@ document.getElementById("disconnect").addEventListener("click", disconnect);
 
 (async () => {
   const session = await getSession();
+  if (!isPanel) {
+    if (!session) return showConnect();
+    return start(session, await currentTabUrl());
+  }
+  // Side panel: show the URL step now, and again whenever another post is right-clicked
+  // while the panel stays open.
+  chrome.storage.onChanged.addListener(async (changes, area) => {
+    // Connected from the web app while the panel was open.
+    if (area === "local" && changes.token?.newValue) {
+      const current = await getSession();
+      if (current) showUrlStep(current, await takePendingUrl());
+      return;
+    }
+    if (area !== "session" || !changes.pendingUrl?.newValue) return;
+    const current = await getSession();
+    const url = await takePendingUrl();
+    if (!current) return showConnect();
+    if (url) showUrlStep(current, url);
+  });
   if (!session) return showConnect();
-  start(session, await currentTabUrl());
+  const url = await takePendingUrl();
+  // Don't replace a URL step the change listener may already have rendered.
+  if (url || document.getElementById("loading")) showUrlStep(session, url);
 })();

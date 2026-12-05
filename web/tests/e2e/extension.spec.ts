@@ -11,6 +11,12 @@ const EXTENSION_DIR = path.resolve(__dirname, "../../../extension");
 const EXTENSION_ID = "hgmnbcinbnelkpfdpckjbmmckgcflgmh"; // fixed by the "key" in manifest.json
 const run = Date.now().toString(36);
 
+// The extension APIs used inside sw.evaluate() (they run in the extension's service worker).
+declare const chrome: {
+  sidePanel: { open: unknown; getOptions(options: object): Promise<unknown> };
+  storage: { session: { set(items: object): Promise<void>; get(key: string): Promise<unknown> } };
+};
+
 const test = base.extend<{ context: BrowserContext }>({
   context: async ({}, provide) => {
     const userDataDir = mkdtempSync(path.join(os.tmpdir(), "pw-ext-"));
@@ -26,7 +32,7 @@ const test = base.extend<{ context: BrowserContext }>({
   },
 });
 
-test("connect, save a post from the popup, detect duplicates, revoke", async ({ context, baseURL }) => {
+test("connect, save from the popup and the side panel, detect duplicates, revoke", async ({ context, baseURL }) => {
   // Service worker is up and the ID matches the manifest key.
   const sw = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
   expect(new URL(sw.url()).host).toBe(EXTENSION_ID);
@@ -81,13 +87,57 @@ test("connect, save a post from the popup, detect duplicates, revoke", async ({ 
   await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("https://www.linkedin.com/in/someone/")}`);
   await expect(popup.getByRole("heading", { name: "Not a LinkedIn post" })).toBeVisible();
 
-  // The post is in the web library with its tags and collection.
+  // Side panel (what the "Save to Postshelf" context menu opens). The API exists in this browser.
+  expect(await sw.evaluate(() => typeof chrome.sidePanel?.open)).toBe("function");
+  expect(await sw.evaluate(() => chrome.sidePanel.getOptions({}))).toMatchObject({ path: "src/popup.html?panel=1", enabled: true });
+  const panelUrl = `chrome-extension://${EXTENSION_ID}/src/popup.html?panel=1`;
+  await popup.goto(panelUrl);
+  await expect(popup.getByRole("heading", { name: "Save a LinkedIn post" })).toBeVisible();
+  await expect(popup.getByLabel("Post link")).toHaveValue("");
+  await expect(popup.getByRole("button", { name: "Continue" })).toBeDisabled();
+
+  // Right-clicking a post while the panel is open hands its URL over (as the background worker does).
+  const panelPost = "https://www.linkedin.com/feed/update/urn:li:activity:7555555555555555555/";
+  await sw.evaluate((url) => chrome.storage.session.set({ pendingUrl: { url, at: Date.now() } }), panelPost);
+  await expect(popup.getByLabel("Post link")).toHaveValue(panelPost);
+  await expect(popup.getByText("Detected from the link you right-clicked")).toBeVisible();
+  // The handed-over URL is consumed, so it can't leak into a later save.
+  expect(await sw.evaluate(() => chrome.storage.session.get("pendingUrl"))).toEqual({});
+
+  // A URL handed over before the panel loads is picked up too, and it's the one used.
+  const otherPost = "https://www.linkedin.com/posts/someone_hiring-tips-activity-7666666666666666666-XyZw";
+  await popup.goto("about:blank"); // panel closed
+  await sw.evaluate((url) => chrome.storage.session.set({ pendingUrl: { url, at: Date.now() } }), otherPost);
+  await popup.goto(panelUrl);
+  await expect(popup.getByLabel("Post link")).toHaveValue(otherPost);
+  await popup.getByLabel("Post link").fill(panelPost); // editable before continuing
+  await popup.getByRole("button", { name: "Continue" }).click();
+  await expect(popup.getByLabel("Title")).toBeVisible();
+  await expect(popup.getByText(panelPost)).toBeVisible();
+  await popup.getByLabel("Title").fill("Saved from the side panel");
+  await popup.getByLabel("Collection").selectOption({ label: "From extension" });
+  await popup.getByLabel(/^Tags/).fill("panel");
+  await popup.screenshot({ path: test.info().outputPath("panel-form.png") });
+  await popup.getByRole("button", { name: "Save post" }).click();
+  await expect(popup.getByRole("heading", { name: "Saved to your library" })).toBeVisible();
+
+  // An invalid pasted link is explained, with a way to fix it.
+  await popup.goto(panelUrl);
+  await popup.getByLabel("Post link").fill("https://www.linkedin.com/in/someone/");
+  await popup.getByRole("button", { name: "Continue" }).click();
+  await expect(popup.getByRole("heading", { name: "Not a LinkedIn post" })).toBeVisible();
+
+  // Both saves are in the web library with their tags and collection.
   await page.goto(`${baseURL}/posts`);
   const card = page.getByRole("article").filter({ hasText: "Cold email templates that work" });
   await expect(card).toBeVisible();
   await expect(card.getByText("#sales")).toBeVisible();
   await expect(card.getByText("#outreach")).toBeVisible();
   await expect(card.getByText("From extension")).toBeVisible();
+  const panelCard = page.getByRole("article").filter({ hasText: "Saved from the side panel" });
+  await expect(panelCard).toBeVisible();
+  await expect(panelCard.getByText("#panel")).toBeVisible();
+  await expect(panelCard.getByText("From extension")).toBeVisible();
 
   // Revoke the token in Settings → the popup asks to reconnect.
   await page.goto(`${baseURL}/settings`);

@@ -13,7 +13,8 @@
   },
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "background": { "service_worker": "src/background.js", "type": "module" },
-  "permissions": ["activeTab", "storage", "contextMenus"],
+  "permissions": ["activeTab", "storage", "contextMenus", "sidePanel"],
+  "side_panel": { "default_path": "src/popup.html?panel=1" },
   "host_permissions": ["http://localhost/*"],
   "externally_connectable": { "matches": ["http://localhost/*"] },
   "commands": {

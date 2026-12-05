@@ -61,3 +61,9 @@ On this dev machine (Windows Insider build) Playwright's bundled Chromium won't 
 
 ### D-020 — Export format
 CSV for spreadsheets (UTF-8 BOM, CRLF, RFC 4180 quoting, cells starting with `= + - @` prefixed with `'` to block formula injection) and JSON for a complete, re-importable copy. Session-only (not exposed to API tokens) and rate-limited.
+
+### D-021 — Right-click menu + side panel, no in-page buttons
+You asked for a Save button inside each LinkedIn post, then chose a right-click menu instead. LinkedIn's policy bans extensions that "modify the appearance of" its pages (https://www.linkedin.com/help/linkedin/answer/a1341387), and LinkedIn detects such extensions. So Postshelf injects nothing and has no content scripts:
+- "Save to Postshelf" appears only on post/article links (`targetUrlPatterns`) and uses exactly the link that was right-clicked, so two posts on screen can't be mixed up.
+- It opens Chrome's side panel (`sidePanel` permission, Chrome 114+; the manifest already requires 116), handing the URL over through `chrome.storage.session`.
+- Toolbar popup behaviour is unchanged.

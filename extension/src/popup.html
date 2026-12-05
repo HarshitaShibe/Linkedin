@@ -42,6 +42,18 @@
       </section>
     </template>
 
+    <template id="tpl-url">
+      <section class="stack">
+        <h1>Save a LinkedIn post</h1>
+        <p class="muted" data-slot="hint"></p>
+        <div>
+          <label for="post-url">Post link</label>
+          <input id="post-url" type="url" placeholder="https://www.linkedin.com/posts/…" autocomplete="off" />
+        </div>
+        <button class="btn primary" data-action="continue" type="button">Continue</button>
+      </section>
+    </template>
+
     <template id="tpl-duplicate">
       <section class="stack">
         <h1>Already saved</h1>

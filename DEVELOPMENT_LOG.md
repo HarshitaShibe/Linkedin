@@ -63,3 +63,9 @@ Typecheck, lint, 38 unit, 29 integration, production build, 9/9 E2E against `nex
 
 ### Next recommended steps
 See PROJECT_STATUS.md › Prioritised task list.
+
+### Session 2, later: right-click → side panel
+- You first asked for a Save button inside every LinkedIn post. I flagged that LinkedIn's policy bans extensions that change its pages, and you chose a right-click menu with a side panel instead (D-021).
+- Context menu "Save to Postshelf" on post/article links only. It opens the side panel with that exact URL; the flow is URL step → Continue → existing organise/save form.
+- The toolbar popup is unchanged. Extension E2E extended (side panel handover, edit, save, library sync); all 9 E2E pass.
+- Also: `web/.env.local` had been overwritten with the example placeholders, so I restored the local publishable key.
