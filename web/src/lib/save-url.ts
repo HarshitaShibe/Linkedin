@@ -196,6 +196,13 @@ export function parseSaveUrl(input: string, depth = 0): SaveUrlResult {
     };
   }
 
+  // Embedded YouTube players → the normal watch page (same video, same duplicate key).
+  const embed = /^(www\.)?youtube(-nocookie)?\.com$/.test(u.hostname) ? u.pathname.match(/^\/embed\/([A-Za-z0-9_-]{6,20})\/?$/) : null;
+  if (embed) {
+    const start = u.searchParams.get("start");
+    return parseSaveUrl(`https://www.youtube.com/watch?v=${embed[1]}${start && /^\d+$/.test(start) ? `&t=${start}` : ""}`, depth + 1);
+  }
+
   const removedParams: string[] = [];
   for (const key of [...new Set(u.searchParams.keys())]) {
     if (isTrackingParam(key, host)) {

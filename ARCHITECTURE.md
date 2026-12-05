@@ -120,10 +120,10 @@ popup / context menu ──Bearer psk_…──▶ /api/v1/* (Next.js route, pub
 
 - **Manifest V3:**
   - Permissions are `activeTab` (the tab URL only, on click or shortcut), `storage` and `contextMenus`.
-  - Host permission only for the web app's origin. No content scripts, cookies or linkedin.com access.
+  - Host permission only for the web app's origin, plus one read-only content script on linkedin.com that identifies the right-clicked post (D-024). No cookies.
 - **Entry points:**
   - Toolbar popup (active tab URL) and Alt+Shift+S.
-  - Right-click menu "Save to Postshelf" on any http(s) page, for links, selected text and pages. `capture.js` picks the URL in this order: link URL, then the selection if it's a URL, then the page URL. It opens the **side panel** (`chrome.sidePanel.open`, called synchronously inside the click handler) at `popup.html?panel=1`.
+  - Right-click menu "Save to Postshelf" on any http(s) page (`contexts: ["all"]`). `capture.js` picks the URL in this order: link, image (`srcUrl`), video/audio file or its embedded player's page (`frameUrl`), a selected URL, then the page. On LinkedIn, when that is only the page (or a profile link inside a post), the background asks `linkedin-post.js` in that tab and frame which post was right-clicked (1.5 s limit), and the panel shows "Finding the post…" until the answer arrives. It opens the **side panel** (`chrome.sidePanel.open`, called synchronously inside the click handler) at `popup.html?panel=1`.
   - Handover: the clicked URL goes through `chrome.storage.session`; the panel takes it once on load, or on change if it's already open.
   - Panel flow: URL step (editable) → Continue → the same lookup, duplicate and save views as the popup.
   - If the side panel can't open, the extension falls back to a popup window. (D-021)

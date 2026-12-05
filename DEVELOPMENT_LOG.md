@@ -79,3 +79,10 @@ See PROJECT_STATUS.md › Prioritised task list.
 - Your screenshots showed the old extension (popup window, "Not a LinkedIn post"), so the extension needs a reload in `chrome://extensions`.
 - Tests: 67 unit, 31 integration, 10 E2E passing.
 - A leftover `next start` from an earlier session was serving old code on :3100; I stopped it (after checking that it was node).
+
+### Session 2, later: universal right-click with LinkedIn post detection (D-024)
+- `contexts: ["all"]`, priority link → image → video/player → selected URL → LinkedIn post → page (`extension/src/capture.js`).
+- Read-only content script `extension/src/linkedin-post.js`. The panel shows "Finding the post…" and a source hint; a fallback popup window opens if the side panel can't.
+- YouTube embed URLs are converted to watch URLs.
+- Fixed a wrong-post detection bug found by the mock-feed E2E test.
+- Tests: 76 unit, 31 integration, 11 E2E.

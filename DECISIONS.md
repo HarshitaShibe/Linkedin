@@ -88,3 +88,12 @@ Short links (bit.ly, lnkd.in, t.co, …; list in `SHORTENER_HOSTS`) are followed
   - Downside: a dead *destination* isn't detected, only a dead short link.
 - **If resolution fails** (timeout, 404, blocked, loop, interstitial page), the short link can still be saved, and the reason is shown.
 - Rate limit: 30 resolutions per minute per user.
+
+### D-024: Universal right-click, plus a read-only LinkedIn content script (amends D-002, D-018, D-021)
+You asked that "Save to Postshelf" appear on every right-click and that a right-click anywhere inside a LinkedIn post save that post.
+- The menu uses `contexts: ["all"]`. The URL priority is link → image → video/audio (file, or embedded player page) → selected URL → LinkedIn post → page, using only `linkUrl`, `srcUrl`, `mediaType`, `frameUrl`, `selectionText` and `pageUrl`. Non-web URLs (blob:, data:) are skipped, with a note.
+- **Why a content script:** Chrome's menu data can't tell which LinkedIn post was right-clicked (`pageUrl` is just the feed). So `linkedin-post.js` runs on linkedin.com only. It records the right-click target, and only when you choose Save does it read that post's public ID: an ID attribute on an ancestor, or the permalink of the enclosing `<article>`/`role="article"` card.
+- **Never guesses:** it stops at feed-level containers and at elements containing another post's card, and returns nothing if a card links to two posts (e.g. a shared post).
+- **It reads no text and changes nothing**, so it neither scrapes nor modifies LinkedIn's pages (see LinkedIn's extension policy in D-021).
+- **Cost:** the install prompt now says the extension can read and change data on linkedin.com.
+- **If LinkedIn's markup changes,** detection falls back to the page URL, and you can still save by right-clicking the post's timestamp link.

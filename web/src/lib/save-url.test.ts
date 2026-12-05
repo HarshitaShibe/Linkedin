@@ -71,6 +71,11 @@ describe("parseSaveUrl — links from any website", () => {
     expect(err(`https://www.google.com/url?q=${encodeURIComponent("http://127.0.0.1/")}`)).toMatch(/local or private/);
   });
 
+  it("turns embedded YouTube players into the watch page", () => {
+    expect(ok("https://www.youtube.com/embed/dQw4w9WgXcQ?start=42&rel=0").url).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42");
+    expect(ok("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ").canonicalKey).toBe(ok("https://youtube.com/watch?v=dQw4w9WgXcQ&si=x").canonicalKey);
+  });
+
   it("flags short links for server-side resolution", () => {
     for (const s of ["https://bit.ly/abc", "https://www.bit.ly/abc", "lnkd.in/gXyZ", "https://t.co/xyz", "https://tinyurl.com/abc", "https://youtu.be/dQw4w9WgXcQ"]) {
       expect(ok(s).isShortLink, s).toBe(true);

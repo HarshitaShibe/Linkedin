@@ -129,12 +129,27 @@ function showForm(session, library, lookup) {
   });
 }
 
-// Side panel step 1: the link that was right-clicked (editable), or an empty field to paste one.
-function showUrlStep(session, url) {
+// Where the right-clicked URL came from (see capture.js), for the hint above the field.
+const SOURCE_HINTS = {
+  link: "The link you right-clicked.",
+  image: "The image you right-clicked.",
+  video: "The video you right-clicked.",
+  audio: "The audio you right-clicked.",
+  player: "The page of the video player you right-clicked.",
+  selection: "The link in the text you selected.",
+  "linkedin-post": "The LinkedIn post you right-clicked.",
+  page: "This page's address.",
+};
+
+// Side panel step 1: the URL that was right-clicked (editable), or an empty field to paste one.
+function showUrlStep(session, pending) {
+  const url = typeof pending?.url === "string" ? pending.url : null;
   render("tpl-url", (n) => {
+    const from = SOURCE_HINTS[pending?.source] ?? "Captured from your right-click.";
+    const note = pending?.note ? ` ${pending.note}` : "";
     slot(n, "hint").textContent = url
-      ? "Captured from your right-click. Check it, then continue."
-      : "Right-click any link or page and choose Save to Postshelf, or paste a link here.";
+      ? `${from}${note} Check it, then continue.`
+      : `${pending?.note ? pending.note + " " : ""}Right-click anywhere on a page and choose Save to Postshelf, or paste a link here.`;
     const input = n.querySelector("#post-url");
     const button = n.querySelector('[data-action="continue"]');
     input.value = url ?? "";
@@ -148,12 +163,20 @@ function showUrlStep(session, url) {
   });
 }
 
-// The background worker leaves the right-clicked URL in session storage; take it once.
-async function takePendingUrl() {
+// The background worker leaves the right-clicked URL in session storage. Take it once it's
+// final; while it's still finding the LinkedIn post ("detecting"), leave it there.
+async function readPending() {
   const { pendingUrl } = await chrome.storage.session.get("pendingUrl");
   if (!pendingUrl) return null;
-  await chrome.storage.session.remove("pendingUrl");
-  return typeof pendingUrl.url === "string" ? pendingUrl.url : null;
+  if (!pendingUrl.detecting) await chrome.storage.session.remove("pendingUrl");
+  return pendingUrl;
+}
+
+function showPending(session, pending) {
+  if (pending?.detecting) {
+    return render("tpl-detecting");
+  }
+  showUrlStep(session, pending);
 }
 
 async function start(session, url) {
@@ -203,17 +226,17 @@ document.getElementById("disconnect").addEventListener("click", disconnect);
     // Connected from the web app while the panel was open.
     if (area === "local" && changes.token?.newValue) {
       const current = await getSession();
-      if (current) showUrlStep(current, await takePendingUrl());
+      if (current) showPending(current, await readPending());
       return;
     }
     if (area !== "session" || !changes.pendingUrl?.newValue) return;
     const current = await getSession();
-    const url = await takePendingUrl();
+    const pending = await readPending();
     if (!current) return showConnect();
-    if (url) showUrlStep(current, url);
+    if (pending) showPending(current, pending);
   });
   if (!session) return showConnect();
-  const url = await takePendingUrl();
-  // Don't replace a URL step the change listener may already have rendered.
-  if (url || document.getElementById("loading")) showUrlStep(session, url);
+  const pending = await readPending();
+  // Don't replace a step the change listener may already have rendered.
+  if (pending || document.getElementById("loading")) showPending(session, pending);
 })();

@@ -6,9 +6,9 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **67 / 67** passed (11 files) |
+| Unit | `npm test` | ✅ **76 / 76** passed (12 files) |
 | Integration (RLS, account deletion, API tokens) | `npm run test:integration` | ✅ **31 / 31** passed (2 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **10 / 10** passed (latest run against the dev server on :3000; earlier runs on the production build) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **11 / 11** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -119,3 +119,22 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 - **Not automated:**
   - The real right-click menu on links, selections and pages.
   - Resolution of a real short link through the whole UI (the E2E tests avoid outside network access).
+
+## Session 2, later: universal right-click and LinkedIn post detection
+- **Unit `extension-capture.test.ts`:**
+  - The priority order: link → image → video file → embedded player page → selected URL → page.
+  - blob:, data: and mailto: are skipped with a note; a click with no address at all is handled.
+  - LinkedIn post detection is asked for only on LinkedIn, and only for page clicks or profile links inside posts.
+- **Unit `extension-linkedin-post.test.ts`** (the real content script, run in jsdom on a mock feed):
+  - The post is found from an ID attribute, from deep inside the card, from the author link, and from a comment.
+  - The post is found from the card's permalink, including URL-encoded ones and shared posts marked as cards.
+  - It returns nothing for a card linking to two posts, outside posts, next to a post, or near a permalink outside a card.
+  - It ignores other message types and other extensions.
+- **Unit `save-url.test.ts`:** YouTube embeds become watch links (with the `start` time) and match the same video's other links as duplicates.
+- **E2E `extension.spec.ts`:**
+  - **Panel:** the "Finding the post…" state, then the post. Source hints for an image, a page with a fallback note, and "nothing to save".
+  - **Mock LinkedIn feed:** served locally with `context.route`, with all other linkedin.com requests blocked, so the real LinkedIn is never contacted. The real extension identifies the right-clicked post (ID attribute, author link, permalink card), returns nothing outside posts, and leaves the page's HTML unchanged.
+- **Found and fixed while testing:** right-clicking outside any post returned a nearby post's link. Detection now stops at feed-level containers and at elements containing other posts, and uses permalinks only of enclosing post cards.
+- **Not automated:**
+  - Clicking the Chrome menu item itself; Playwright can't open native menus.
+  - The real LinkedIn markup, which may differ from the mock. Please try it on your feed.

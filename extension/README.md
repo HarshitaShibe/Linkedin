@@ -12,18 +12,20 @@ It stores **the link only**. It never reads the page, your LinkedIn cookies or y
 
 ## Use it
 
-- **Right-click → Save to Postshelf, on any website.**
-  - On a **link**: saves that link. On LinkedIn, right-click a post's timestamp (e.g. "2h") to get the post's own link.
-  - On **selected text** that is a URL (e.g. `bit.ly/abc` written in a post): saves that URL.
-  - Anywhere else on the **page**: saves the page's URL.
-  - Postshelf opens in Chrome's **side panel** with the link filled in. Check it or edit it, then click **Continue**.
+- **Right-click anywhere on any web page → Save to Postshelf.** The best URL for what you clicked is used:
+  1. a **link** → its address
+  2. an **image** → the image's address
+  3. a **video/audio** → its file address. Streaming players (LinkedIn, YouTube) have no file address, so the embedded player's page is used if there is one; otherwise the next step applies. YouTube embeds become the normal watch link.
+  4. **selected text** that is a URL (e.g. `bit.ly/abc` in a post) → that URL
+  5. on **LinkedIn, inside a post** (text, author name, comments…) → that post's own link. If it can't be identified for certain, it falls back to step 6 rather than guess.
+  6. anything else → the **page** address
+  - The side panel opens right away. On LinkedIn it may briefly show "Finding the post you right-clicked…", then the URL appears with a note on where it came from ("The image you right-clicked.", "The LinkedIn post you right-clicked." …). Check or edit it, then click **Continue**.
   - The web app then checks the link:
-    - Short links (bit.ly, lnkd.in, t.co…) are resolved to their destination, which is shown as "Short link … leads here".
-    - Tracking parameters (utm_…, fbclid…) are removed and listed.
-    - Unsupported links get an explanation: non-web links, local or private addresses, and LinkedIn pages that aren't posts.
-  - Next comes the save form (title, collection, tags, notes) → **Save post** → saved confirmation.
-  - If a short link can't be resolved, the panel says why, and you can still save the short link.
-  - Only the URL you chose is used. If you right-click something else while the panel is open, it switches to that.
+    - Short links (bit.ly, lnkd.in, t.co…) are resolved to their destination, shown as "Short link … leads here".
+    - Tracking parameters are removed and listed.
+    - Unsupported links are explained.
+  - Next: the save form (title, collection, tags, notes) → **Save post** → saved confirmation. If a short link can't be resolved, you can still save it, with a warning.
+  - If nothing you clicked has a web address (e.g. a browser page), the panel says so and lets you paste one.
 - **Toolbar button / Alt+Shift+S** on any page: the popup shows the page URL with a suggested title, plus a collection picker, tags (comma separated, with autocomplete from your tags), notes and **Save post** (Ctrl+Enter also saves).
 - **Already saved?** The popup recognises the same post across URL forms (`/posts/…-activity-<id>`, `/feed/update/urn:li:activity:<id>`, and others) and shows "Already saved" with a link to it.
 - **Not a post** (a profile page, for example): the popup says so and lets you paste a post URL by hand.
@@ -42,11 +44,17 @@ It stores **the link only**. It never reads the page, your LinkedIn cookies or y
 |---|---|
 | `activeTab` | Read the **URL** of the current tab, only when you click the button or use the shortcut. |
 | `storage` | Keep the token and your last-used collection. |
-| `contextMenus` | The "Save to Postshelf" right-click item (links, selected text, pages; http/https pages only). |
+| `contextMenus` | The "Save to Postshelf" right-click item, everywhere on http(s) pages. |
 | `sidePanel` | Show the save flow in Chrome's side panel after a right-click. |
+| content script on `https://*.linkedin.com/*` | Find which post was right-clicked (see below). |
 | `host_permissions: http://localhost/*` | Call the web app's API. Replace it with your production origin. |
 
-No content scripts, no `tabs`, no `cookies`, no access to linkedin.com. Postshelf never adds buttons to LinkedIn's pages or touches LinkedIn's own Save. LinkedIn's rules ban extensions that change how its pages look, so the right-click menu is the way in. The right-clicked URL goes from the background worker to the panel through `chrome.storage.session` (memory only) and is deleted as soon as the panel reads it.
+**One small content script, on linkedin.com only** (`src/linkedin-post.js`), so that a right-click anywhere inside a post can save *that* post. It:
+- remembers which element was right-clicked, and nothing else, until you choose Save to Postshelf;
+- then reads only that post's public ID, from the post card's ID attribute or its permalink (timestamp) link, and answers the extension;
+- never reads post text, never changes or adds anything on the page, never clicks, and sends nothing anywhere except back to the extension.
+
+Because of this script, Chrome shows the extension as able to "read and change your data on linkedin.com". There is no `tabs` or `cookies` permission and no web-accessible resources. Postshelf never adds buttons to LinkedIn's pages or touches LinkedIn's own Save. The right-clicked URL goes from the background worker to the panel through `chrome.storage.session` (memory only) and is deleted as soon as the panel reads it.
 
 ## Before publishing
 

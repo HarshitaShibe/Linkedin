@@ -15,6 +15,10 @@ const run = Date.now().toString(36);
 declare const chrome: {
   sidePanel: { open: unknown; getOptions(options: object): Promise<unknown> };
   storage: { session: { set(items: object): Promise<void>; get(key: string): Promise<unknown> } };
+  tabs: {
+    query(q: object): Promise<{ id?: number }[]>;
+    sendMessage(tabId: number, message: object, options?: object): Promise<{ url: string | null }>;
+  };
 };
 
 const test = base.extend<{ context: BrowserContext }>({
@@ -121,6 +125,22 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await popup.getByRole("button", { name: "Save post" }).click();
   await expect(popup.getByRole("heading", { name: "Saved to your library" })).toBeVisible();
 
+  // Where the URL came from is shown; LinkedIn post detection shows a waiting state first.
+  const handOver = (pending: object) => sw.evaluate((p) => chrome.storage.session.set({ pendingUrl: { ...p, at: Date.now() } }), pending);
+  await popup.goto(panelUrl);
+  await handOver({ url: "https://www.linkedin.com/feed/", source: "page", detecting: true });
+  await expect(popup.getByText("Finding the post you right-clicked…")).toBeVisible();
+  await handOver({ url: "https://www.linkedin.com/feed/update/urn:li:activity:7111111111111111111/", source: "linkedin-post" });
+  await expect(popup.getByText("The LinkedIn post you right-clicked.")).toBeVisible();
+  await expect(popup.getByLabel("Link", { exact: true })).toHaveValue("https://www.linkedin.com/feed/update/urn:li:activity:7111111111111111111/");
+  await handOver({ url: "https://img.example.com/chart.png", source: "image" });
+  await expect(popup.getByText("The image you right-clicked.")).toBeVisible();
+  await handOver({ url: "https://news.example.com/", source: "page", note: "That video isn't available as a web link." });
+  await expect(popup.getByText("This page's address. That video isn't available as a web link.")).toBeVisible();
+  await handOver({ url: null, source: "none", note: "Nothing here has a web address to save." });
+  await expect(popup.getByText(/Nothing here has a web address to save/)).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Continue" })).toBeDisabled();
+
   // Links from any website work too; tracking parameters are removed and shown.
   await popup.goto(panelUrl);
   await popup.getByLabel("Link", { exact: true }).fill("https://news.example.org/2026/12/ai-hiring-trends?utm_source=feed&id=4");
@@ -163,4 +183,48 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(page.getByText(/Token revoked/)).toBeVisible();
   await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent(postUrl)}`);
   await expect(popup.getByRole("heading", { name: "Connect your library" })).toBeVisible();
+});
+
+const MOCK_FEED = `<!doctype html><html><body>
+  <main class="feed">
+    <div data-urn="urn:li:activity:7111111111111111111">
+      <a id="a-author" href="https://www.linkedin.com/in/alice/">Alice</a>
+      <p id="a-text">Post A</p>
+    </div>
+    <article><a href="/feed/update/urn:li:activity:7222222222222222222/">2h</a><p id="b-text">Post B</p></article>
+    <aside><p id="outside">Promoted</p></aside>
+  </main></body></html>`;
+
+test("on LinkedIn, the post under the right-click is identified (mock feed, no real LinkedIn)", async ({ context }) => {
+  // Serve a local mock of the feed; every other linkedin.com request is blocked.
+  await context.route("https://www.linkedin.com/**", (route) =>
+    route.request().url() === "https://www.linkedin.com/feed/"
+      ? route.fulfill({ status: 200, contentType: "text/html", body: MOCK_FEED })
+      : route.abort(),
+  );
+  const sw = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+  const feed = await context.newPage();
+  await feed.goto("https://www.linkedin.com/feed/");
+  const before = await feed.content();
+
+  const ask = () =>
+    sw.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true });
+      return chrome.tabs.sendMessage(tab.id!, { type: "postshelf:post-at-click" });
+    });
+
+  await expect.poll(async () => {
+    await feed.click("#a-text", { button: "right" });
+    return (await ask().catch(() => null))?.url;
+  }).toBe("https://www.linkedin.com/feed/update/urn:li:activity:7111111111111111111/");
+
+  await feed.click("#a-author", { button: "right" });
+  expect((await ask()).url).toBe("https://www.linkedin.com/feed/update/urn:li:activity:7111111111111111111/");
+  await feed.click("#b-text", { button: "right" });
+  expect((await ask()).url).toBe("https://www.linkedin.com/feed/update/urn:li:activity:7222222222222222222/");
+  await feed.click("#outside", { button: "right" });
+  expect((await ask()).url).toBeNull();
+
+  // The script changes nothing on the page.
+  expect(await feed.content()).toBe(before);
 });
