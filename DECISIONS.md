@@ -139,3 +139,21 @@ Your roadmap describes Smart Inbox as "organising newly saved posts", and puts t
   - Nothing is sent anywhere. It's deterministic and covered by unit tests.
 - **Ordering:** oldest first, 50 at a time, so nothing gets buried. "Mark all as done" clears the posts shown.
 - **Viewers** in a workspace can see the inbox but not change it.
+
+### D-028: Advanced Search: operators, ranked full text, explainable results
+Your roadmap describes this as "notes, tags, authors and metadata search".
+- **Syntax** (`web/src/lib/search-query.ts`, parsed and formatted round-trip):
+  - plain words, `"exact phrase"` and `-exclude`;
+  - `title:`, `notes:`, `author:`/`by:`, `site:`/`domain:`, `tag:`/`#tag`, `in:"collection"`/`in:unsorted`;
+  - `is:favorite|archived|inbox|unsorted`, `has:notes|tags|description|author|shortlink`, `after:`/`before:` (dates).
+  - Unknown `x:y` stays as text; bad values become warnings, never errors.
+- **Matching** (`search_posts()`, SECURITY INVOKER so RLS applies, one library at a time):
+  - Each word must match either the stemmed, weighted full text (`search_tsv`: title A, author and description B, notes C, link D) or a substring (partial words, links).
+  - Phrases and exclusions are substring checks. Sites match the domain or its subdomains. Tags from the query must all match; the filter bar's tags are any-of, as before.
+- **Ranking:** `ts_rank_cd` plus a bonus for title matches. "Best match" is the default sort whenever there are words; the other sorts still work.
+- **UI:**
+  - A removable chip for each part of the query.
+  - An **Advanced** form that builds the query and shows the matching operator under each field, and a **Search tips** list.
+  - Matches are highlighted in titles and descriptions, with an "In your notes: …" excerpt.
+  - Highlighting is done client-side with React text nodes, never HTML from the database.
+- Searches with no criteria use the existing list query unchanged.

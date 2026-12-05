@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"saved_posts": {
                   Row: {
-                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"in_inbox": boolean,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"title": string,"updated_at": string,"url": string,"user_id": string,"workspace_id": string | null
+                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"in_inbox": boolean,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"search_tsv": unknown,"title": string,"updated_at": string,"url": string,"user_id": string,"workspace_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string,"workspace_id"?: string | null
+                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"search_tsv"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Update: {
-                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"workspace_id"?: string | null
+                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"search_tsv"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -289,6 +289,9 @@ isOneToOne: false
 "_consume_rate_limit":
 { Args: { "p_action": string,"p_limit": number,"p_uid": string,"p_window_seconds": number }; Returns: boolean
                            },
+"_like":
+{ Args: { "p": string }; Returns: string
+                           },
 "_my_confirmed_email":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -365,6 +368,11 @@ isOneToOne: false
                            },
 "respond_workspace_invite":
 { Args: { "p_accept": boolean,"p_invite_id": string }; Returns: string
+                           },
+"search_posts":
+{ Args: { "p_after"?: string,"p_archived"?: string,"p_authors"?: (string)[],"p_before"?: string,"p_collection_ids"?: (string)[],"p_collection_names"?: (string)[],"p_exclude"?: (string)[],"p_favorite"?: boolean,"p_has"?: (string)[],"p_inbox"?: boolean,"p_limit"?: number,"p_notes"?: (string)[],"p_offset"?: number,"p_phrases"?: (string)[],"p_sites"?: (string)[],"p_sort"?: string,"p_tag_ids"?: (string)[],"p_tag_names"?: (string)[],"p_title"?: (string)[],"p_unsorted"?: boolean,"p_words"?: (string)[],"p_workspace_id"?: string }; Returns: {
+              "id": string,"rank": number,"total": number
+            }[]
                            },
 "set_collection_share_link":
 { Args: { "p_action": string,"p_collection_id": string }; Returns: string

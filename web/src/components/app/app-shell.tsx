@@ -127,10 +127,10 @@ function GlobalSearch() {
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder={inCollection ? "Search in this collection…" : "Search titles, notes, authors…"}
+        placeholder={inCollection ? "Search in this collection…" : "Search… try author: tag: site: is:favorite"}
         aria-label={inCollection ? "Search this collection" : "Search saved posts"}
         aria-keyshortcuts="/"
-        maxLength={200}
+        maxLength={500}
         className="h-9 w-full rounded-lg border border-transparent bg-surface-2 pl-9 pr-10 text-sm placeholder:text-faint focus:border-border-strong focus:bg-surface focus:outline-none focus:ring-3 focus:ring-[var(--ring)]"
       />
       <span className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 sm:block">

@@ -108,3 +108,9 @@ See PROJECT_STATUS.md › Prioritised task list.
 - The suggestion engine is a pure module with unit tests; the server feeds it the library's 1,000 most recent organised posts.
 - Inbox page with per-post File/Done and Undo, Mark all as done, and a sidebar count. All posts now uses a library icon; the inbox icon belongs to Inbox.
 - E2E fixes: the form's option is "Unsorted"; same-website suggestions are expected; the mouse must leave the toast area.
+
+## 2026-12-05 (session 2, later): Advanced Search
+- Parser and formatter (pure, unit-tested); a weighted `search_tsv` column; `search_posts()` (SECURITY INVOKER, so RLS applies) with every filter and sort, and a `_like()` escape.
+- `listPosts` sends any query with criteria to `search_posts`, then loads rows in rank order; plain lists are unchanged.
+- UI: chips, Advanced form, tips, highlighting and note excerpts; "Best match" sort when there's text.
+- The full E2E run exposed a timing flake (typing during a navigation), now fixed. A later run hit ENOSPC because the disk was full; I freed regenerable build output and flagged it to you.

@@ -176,3 +176,8 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 ## Smart Inbox (D-027)
 - `saved_posts.in_inbox`, maintained by trigger `_inbox_state`: true on insert without a collection; false when filed into a collection or archived. The app sets it to false (done) or true (undo). Partial index `saved_posts_inbox_idx`.
 - `web/src/server/queries.ts`: `inboxCount()` (sidebar) and `getInbox()` (oldest 50, plus suggestions from the library's 1,000 most recent organised posts). `web/src/lib/inbox-suggest.ts` holds the pure scoring. `web/src/server/actions/inbox.ts` holds `fileInboxPost`, `restoreInboxPost` and `markInboxDone`. The UI is `/inbox` (`components/app/inbox-list.tsx`).
+
+## Advanced search (D-028)
+- `saved_posts.search_tsv`: a generated, weighted tsvector with a GIN index. `search_text` (trigram) remains for substrings.
+- `search_posts(p_workspace_id, p_words, p_phrases, p_exclude, p_title, p_notes, p_authors, p_sites, p_tag_names, p_tag_ids, p_collection_ids, p_collection_names, p_unsorted, p_favorite, p_inbox, p_archived, p_has, p_after, p_before, p_sort, p_limit, p_offset)` returns `(id, rank, total)`. It is SECURITY INVOKER, with a limit of at most 100.
+- `web/src/lib/search-query.ts` holds the parser, formatter and highlighting. `web/src/server/queries.ts` `searchPosts()` maps the query and URL filters to the function. `components/app/search-ui.tsx` has the chips, Advanced form, tips and `Highlighted`.

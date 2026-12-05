@@ -24,6 +24,8 @@ import { ColorDot, TagChip } from "@/components/ui/misc";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn, timeAgo } from "@/lib/utils";
 import { linkInfo } from "@/lib/save-url";
+import { excerpt } from "@/lib/search-query";
+import { Highlighted } from "./search-ui";
 
 export function usePostActions(post: PostWithRelations) {
   const [pending, startTransition] = useTransition();
@@ -82,11 +84,15 @@ export function PostCard({
   post,
   showCollection = true,
   reorder,
+  highlight = [],
 }: {
   post: PostWithRelations;
   showCollection?: boolean;
   reorder?: { onUp?: () => void; onDown?: () => void };
+  /** Search terms to mark in the title and description, and to excerpt from notes. */
+  highlight?: string[];
 }) {
+  const noteMatch = highlight.length ? excerpt(post.notes, highlight) : null;
   const actions = usePostActions(post);
   const { openEditPost, space } = useLibrary();
   const link = linkInfo(post.url);
@@ -126,10 +132,22 @@ export function PostCard({
           </div>
           <h3 className="text-[15px] font-medium leading-snug tracking-tight">
             <Link href={`/posts/${post.id}`} className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-[var(--ring)]">
-              <span className="line-clamp-2">{post.title}</span>
+              <span className="line-clamp-2">
+                <Highlighted text={post.title} terms={highlight} />
+              </span>
             </Link>
           </h3>
-          {post.description && <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">{post.description}</p>}
+          {post.description && (
+            <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">
+              <Highlighted text={post.description} terms={highlight} />
+            </p>
+          )}
+          {noteMatch && (
+            <p className="mt-1.5 line-clamp-2 text-[12.5px] text-muted">
+              <span className="font-medium text-faint">In your notes: </span>
+              <Highlighted text={noteMatch} terms={highlight} />
+            </p>
+          )}
         </div>
         {space.canEdit && (
         <button

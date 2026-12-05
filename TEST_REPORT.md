@@ -6,9 +6,9 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **90 / 90** passed (15 files) |
-| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox) | `npm run test:integration` | ✅ **63 / 63** passed (5 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **14 / 14** passed (latest run against the dev server on :3000; earlier runs on the production build) |
+| Unit | `npm test` | ✅ **98 / 98** passed (16 files) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search) | `npm run test:integration` | ✅ **70 / 70** passed (6 files) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **15 / 15** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -185,3 +185,22 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
   - File removes the post (the count drops); Undo brings it back.
   - A post from another website gets no suggestion and can be marked done. "Mark all as done" gives Inbox zero, and the posts remain in All posts.
 - **Found while testing:** a post on the same website as a filed post got a suggestion. That's the designed behaviour, so the test was adjusted. Also, hovering over a toast keeps it open, so a stack of toasts can cover the inbox buttons briefly; I noted it as a possible UX tweak.
+
+## Session 2, later: Advanced Search (D-028)
+- **Unit `search-query.test.ts`:**
+  - Words, phrases and exclusions; every operator and alias, including quoted values.
+  - `is:`, `has:` and dates, with warnings for bad values. Unknown operators and URLs stay text; it never throws.
+  - Round-trip with `formatSearchQuery`; highlighting (regex characters escaped) and excerpts.
+- **Integration `search.test.ts`:**
+  - Words match anywhere, by stem ("experiment" finds "experiments"), as partial words and in links; title matches rank first.
+  - Phrases, exclusions, `title:` and `notes:`; authors; sites, including subdomains but not look-alike suffixes; tags (all-of); collections; unsorted.
+  - Favorites, archive scope, `has:` and inclusive date ranges.
+  - Sorting and paging with the total.
+  - Searches stay within one library and never return other users' posts; anonymous calls are refused. LIKE wildcards in input are treated as text.
+- **E2E `search.spec.ts`:**
+  - A stemmed match inside notes shows a highlighted "In your notes" excerpt, sorted by Best match.
+  - `author:"Jane Doe" -hiring` gives chips; removing one updates the URL.
+  - A bad `is:` value shows a warning.
+  - The Advanced form is prefilled from the box and builds `site:`; the Search tips dialog opens.
+- **Flake found and fixed:** under a full parallel run, the test typed into the search box before the previous search had finished loading. The helper now waits for each search's URL.
+- **Environment:** one full run had a test fail with `ENOSPC`: drive C: had about 80 MB free. I removed the regenerable production build output (`.next` cache, server and static); the dev server's folder was left alone. The affected specs then passed on a rerun. **Drive C: needs more free space** (see PROJECT_STATUS).

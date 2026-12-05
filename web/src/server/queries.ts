@@ -1,10 +1,11 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import { escapeLike, type PostFilters } from "@/lib/validation";
+import type { PostFilters } from "@/lib/validation";
 import { logger } from "@/lib/logger";
 import type { Tables } from "@/lib/types/database";
 import { getCurrentSpace, inSpace } from "@/server/workspace";
 import { suggestForPost, type FiledPost, type InboxSuggestions } from "@/lib/inbox-suggest";
+import { hasCriteria, parseSearchQuery, type SearchQuery } from "@/lib/search-query";
 
 export const PAGE_SIZE = 30;
 
@@ -45,7 +46,20 @@ export class DataError extends Error {
   }
 }
 
-export async function listPosts(filters: PostFilters, opts: { pageSize?: number } = {}) {
+export interface PostPage {
+  posts: PostWithRelations[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pageCount: number;
+  /** Set when the list comes from a search: problems with the query, shown to the user. */
+  searchWarnings?: string[];
+}
+
+export async function listPosts(filters: PostFilters, opts: { pageSize?: number } = {}): Promise<PostPage> {
+  const search = parseSearchQuery(filters.q);
+  if (hasCriteria(search) || search.warnings.length) return searchPosts(filters, search, opts);
+
   const supabase = await createClient();
   const pageSize = opts.pageSize ?? PAGE_SIZE;
   const page = filters.page ?? 1;
@@ -59,8 +73,6 @@ export async function listPosts(filters: PostFilters, opts: { pageSize?: number 
   if (filters.collection === "none") query = query.is("collection_id", null);
   else if (filters.collection) query = query.eq("collection_id", filters.collection);
   if (filters.tag?.length) query = query.in("tag_filter.tag_id", filters.tag);
-  if (filters.q) query = query.ilike("search_text", `%${escapeLike(filters.q.toLowerCase())}%`);
-
   switch (filters.sort ?? "newest") {
     case "oldest":
       query = query.order("created_at", { ascending: true });
@@ -238,4 +250,60 @@ export async function getInbox(): Promise<{ items: { post: PostWithRelations; su
     total: inbox.count ?? posts.length,
     items: posts.map((post) => ({ post, suggestions: suggestForPost(post, filed, collections.data ?? [], tags.data ?? []) })),
   };
+}
+
+/**
+ * Advanced search (see lib/search-query.ts): ranked and filtered in Postgres by
+ * search_posts() under RLS, then loaded with the usual shape in rank order.
+ */
+async function searchPosts(filters: PostFilters, q: SearchQuery, opts: { pageSize?: number }): Promise<PostPage> {
+  const supabase = await createClient();
+  const space = await getCurrentSpace();
+  const pageSize = opts.pageSize ?? PAGE_SIZE;
+  const page = filters.page ?? 1;
+  const hasText = q.words.length + q.phrases.length + q.title.length + q.notes.length > 0;
+  const sort = filters.sort === "relevance" && !hasText ? "newest" : (filters.sort ?? (hasText ? "relevance" : "newest"));
+  const archived = filters.archived === "1" || q.is.includes("archived") ? "only" : "exclude";
+
+  const { data: hits, error } = await supabase.rpc("search_posts", {
+    p_workspace_id: space.id ?? undefined,
+    p_words: q.words,
+    p_phrases: q.phrases,
+    p_exclude: q.exclude,
+    p_title: q.title,
+    p_notes: q.notes,
+    p_authors: q.authors,
+    p_sites: q.sites,
+    p_tag_names: q.tags,
+    p_tag_ids: filters.tag ?? [],
+    p_collection_ids: filters.collection && filters.collection !== "none" ? [filters.collection] : [],
+    p_collection_names: q.collections,
+    p_unsorted: filters.collection === "none" || q.is.includes("unsorted"),
+    p_favorite: filters.favorites === "1" || q.is.includes("favorite"),
+    p_inbox: q.is.includes("inbox"),
+    p_archived: archived,
+    p_has: q.has,
+    p_after: q.after ?? undefined,
+    p_before: q.before ?? undefined,
+    p_sort: sort,
+    p_limit: pageSize,
+    p_offset: (page - 1) * pageSize,
+  });
+  if (error) {
+    logger.error("posts.search_failed", error);
+    throw new DataError("Could not search posts.", error);
+  }
+  const rows = hits ?? [];
+  const total = Number(rows[0]?.total ?? 0);
+  let posts: PostWithRelations[] = [];
+  if (rows.length) {
+    const { data, error: loadError } = await supabase.from("saved_posts").select(POST_SELECT).in("id", rows.map((r) => r.id));
+    if (loadError) {
+      logger.error("posts.search_load_failed", loadError);
+      throw new DataError("Could not search posts.", loadError);
+    }
+    const byId = new Map(((data ?? []) as unknown as RawPost[]).map((r) => [r.id, shapePost(r)]));
+    posts = rows.map((r) => byId.get(r.id)).filter((p): p is PostWithRelations => Boolean(p));
+  }
+  return { posts, total, page, pageSize, pageCount: Math.max(1, Math.ceil(total / pageSize)), searchWarnings: q.warnings };
 }

@@ -13,6 +13,8 @@ import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState, TagChip } from "@/components/ui/misc";
 import { Select } from "@/components/ui/input";
 import { SORTS, type SortKey } from "@/lib/validation";
+import { highlightTerms, parseSearchQuery } from "@/lib/search-query";
+import { AdvancedSearchButton, SearchChips, SearchTips } from "./search-ui";
 import { cn, pluralize } from "@/lib/utils";
 
 const SORT_LABELS: Record<SortKey, string> = {
@@ -21,6 +23,7 @@ const SORT_LABELS: Record<SortKey, string> = {
   title: "Title A–Z",
   custom: "Custom order",
   recently_opened: "Recently opened",
+  relevance: "Best match",
 };
 
 export function useUpdateParams() {
@@ -45,7 +48,9 @@ export function FilterBar({ total, hideCollectionFilter }: { total: number; hide
   const { update, pending, sp } = useUpdateParams();
   const { tags, collections } = useLibrary();
   const q = sp.get("q");
-  const sort = (sp.get("sort") as SortKey) || "newest";
+  const hasText = q ? highlightTerms(parseSearchQuery(q)).length > 0 : false;
+  const defaultSort: SortKey = hasText ? "relevance" : "newest";
+  const sort = (sp.get("sort") as SortKey) || defaultSort;
   const activeTagIds = (sp.get("tag") ?? "").split(",").filter(Boolean);
   const activeTags = tags.filter((t) => activeTagIds.includes(t.id));
   const collection = sp.get("collection");
@@ -82,21 +87,18 @@ export function FilterBar({ total, hideCollectionFilter }: { total: number; hide
               </option>
             ))}
         </Select>
-        <Select aria-label="Sort posts" className="h-8 w-auto text-[13px]" value={sort} onChange={(e) => update({ sort: e.target.value === "newest" ? null : e.target.value })}>
-          {SORTS.map((s) => (
+        <Select aria-label="Sort posts" className="h-8 w-auto text-[13px]" value={sort} onChange={(e) => update({ sort: e.target.value === defaultSort ? null : e.target.value })}>
+          {SORTS.filter((s) => s !== "relevance" || hasText).map((s) => (
             <option key={s} value={s}>
               {SORT_LABELS[s]}
             </option>
           ))}
         </Select>
+        <AdvancedSearchButton q={q ?? ""} onSearch={(next) => update({ q: next, sort: null })} />
       </div>
       {(q || activeTags.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {q && (
-            <FilterPill onRemove={() => update({ q: null })} label={`Search: ${q}`}>
-              “{q}”
-            </FilterPill>
-          )}
+          {q && <SearchChips q={q} onChange={(next) => update({ q: next })} />}
           {activeTags.map((t) => (
             <FilterPill key={t.id} label={`Tag ${t.name}`} onRemove={() => update({ tag: activeTagIds.filter((id) => id !== t.id).join(",") || null })}>
               <TagChip name={t.name} color={t.color} className="h-auto bg-transparent px-0" />
@@ -106,6 +108,9 @@ export function FilterBar({ total, hideCollectionFilter }: { total: number; hide
             Clear filters
           </button>
           {activeTags.length > 1 && <span className="text-xs text-faint">· showing posts with any of these tags</span>}
+          <span className="ml-auto">
+            <SearchTips />
+          </span>
         </div>
       )}
     </div>
@@ -138,6 +143,7 @@ export function PostGrid({
 }) {
   const { update, sp } = useUpdateParams();
   const isCustom = sp.get("sort") === "custom";
+  const terms = highlightTerms(parseSearchQuery(sp.get("q")));
   const [, startTransition] = useTransition();
 
   function moveTo(index: number, dir: -1 | 1) {
@@ -163,6 +169,7 @@ export function PostGrid({
             key={p.id}
             post={p}
             showCollection={showCollection}
+            highlight={terms}
             reorder={isCustom ? { onUp: i > 0 ? () => moveTo(i, -1) : undefined, onDown: i < posts.length - 1 ? () => moveTo(i, 1) : undefined } : undefined}
           />
         ))}

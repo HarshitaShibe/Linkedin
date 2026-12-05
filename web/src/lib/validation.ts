@@ -50,11 +50,11 @@ export const tagInputSchema = z.object({
   color: z.enum(COLORS).default("slate"),
 });
 
-export const SORTS = ["newest", "oldest", "title", "custom", "recently_opened"] as const;
+export const SORTS = ["newest", "oldest", "title", "custom", "recently_opened", "relevance"] as const;
 export type SortKey = (typeof SORTS)[number];
 
 export const postFiltersSchema = z.object({
-  q: z.string().trim().max(200).optional().catch(undefined),
+  q: z.string().trim().max(500).optional().catch(undefined),
   collection: z.union([uuid, z.literal("none")]).optional().catch(undefined),
   tag: z.array(uuid).max(10).optional().catch(undefined),
   favorites: z.literal("1").optional().catch(undefined),
