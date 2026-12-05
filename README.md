@@ -23,6 +23,7 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 - **Save posts:** paste any LinkedIn post/article URL → validated, normalised, **duplicate-checked live** (share links and feed links of the same post are recognised as one). Title suggested from the URL slug. Custom title, "why it's worth keeping", notes, author, collection, tags, favorite.
 - **Collections:** create / rename / recolor / icon / describe / delete (keep or delete posts), move posts between collections, collection-scoped search, recently-accessed collections.
 - **Share collections (read-only):** turn on "Anyone with the link" (works signed out; can be reset or turned off), or invite people by email; they accept under **Shared with you**. Private notes and archived posts are never shared.
+- **Smart Inbox:** posts saved without a collection wait in the Inbox, with suggested collections and tags based on how you organised similar posts (same author, same website, matching words), each with its reason. File in one click, undo, or mark done.
 - **Workspaces:** shared libraries for research, projects or teams, with their own collections, posts and tags. Invite people as admin, editor or viewer; switch libraries from the sidebar. Your personal library stays private.
 - **Tags:** create inline while saving, rename, recolor, delete, filter by tag.
 - **Find things:** search titles, notes, descriptions and authors; filter by collection, tag, favorites, archive; sort by newest, oldest, title, custom order, recently opened.

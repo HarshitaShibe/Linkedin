@@ -29,6 +29,7 @@ interface LibraryContextValue {
   tags: Tag[];
   space: ClientSpace;
   workspaces: WorkspaceOption[];
+  inboxCount: number;
   openNewPost: (defaults?: { collectionId?: string | null; url?: string }) => void;
   openEditPost: (post: PostWithRelations) => void;
 }
@@ -53,12 +54,14 @@ export function LibraryProvider({
   tags,
   space,
   workspaces,
+  inboxCount = 0,
   children,
 }: {
   collections: CollectionOption[];
   tags: Tag[];
   space: ClientSpace;
   workspaces: WorkspaceOption[];
+  inboxCount?: number;
   children: ReactNode;
 }) {
   const [dialog, setDialog] = useState<DialogState>({ mode: "closed" });
@@ -73,7 +76,10 @@ export function LibraryProvider({
   );
   const openEditPost = useCallback((post: PostWithRelations) => setDialog({ mode: "edit", post, key: Date.now() }), []);
 
-  const value = useMemo(() => ({ collections, tags, space, workspaces, openNewPost, openEditPost }), [collections, tags, space, workspaces, openNewPost, openEditPost]);
+  const value = useMemo(
+    () => ({ collections, tags, space, workspaces, inboxCount, openNewPost, openEditPost }),
+    [collections, tags, space, workspaces, inboxCount, openNewPost, openEditPost],
+  );
 
   return (
     <LibraryContext.Provider value={value}>

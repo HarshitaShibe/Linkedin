@@ -101,3 +101,10 @@ See PROJECT_STATUS.md › Prioritised task list.
 - App: a `getCurrentSpace()` cookie preference with a membership check, and an `inSpace()` filter on every list, count and duplicate query. Creates set `workspace_id`; personal-only export and extension API.
 - UI: switcher, workspace form, Members & settings, workspace invitations on Shared with you, and role-gated controls.
 - The E2E needed two locator fixes (duplicate text matches); the app behaved correctly.
+
+## 2026-12-05 (session 2, later): Smart Inbox
+- Read the roadmap's definition ("organise newly saved posts"). AI is postponed, so I made it rule-based with visible reasons (D-027).
+- A trigger keeps `in_inbox` consistent for every save path. The backfill keeps `updated_at` untouched by disabling that trigger during the update.
+- The suggestion engine is a pure module with unit tests; the server feeds it the library's 1,000 most recent organised posts.
+- Inbox page with per-post File/Done and Undo, Mark all as done, and a sidebar count. All posts now uses a library icon; the inbox icon belongs to Inbox.
+- E2E fixes: the form's option is "Unsorted"; same-website suggestions are expected; the mouse must leave the toast area.

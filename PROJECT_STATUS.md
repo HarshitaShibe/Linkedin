@@ -10,10 +10,10 @@ _Last updated: 2026-12-05 (session 2)_
 |---|---|
 | Does the app run locally? | ✅ `npx supabase start`, then `cd web; npm run dev` (also `npm run build && npm start`) |
 | Is authentication working? | ✅ Sign-up, sign-in, sign-out, protected routes and password reset (email link through Mailpit) are all E2E-tested. Google OAuth is implemented but **needs your Google credentials to test** |
-| Are migrations applied correctly? | ✅ 7 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
-| Are RLS policies tested? | ✅ 58 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces) |
+| Are migrations applied correctly? | ✅ 8 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
+| Are RLS policies tested? | ✅ 63 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 83 unit · 58 integration · 13 E2E · typecheck · lint · build |
+| Are tests passing? | ✅ 90 unit · 63 integration · 14 E2E · typecheck · lint · build |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
@@ -25,7 +25,7 @@ _Last updated: 2026-12-05 (session 2)_
 | 2. Core SaaS: dashboard, save URL, collections, tags, notes, favorites, archive, search, filters, duplicates | ✅ Done |
 | 3. Chrome extension (MV3): token API + popup with collection/tags + context menu | ✅ Done (local; store listing pending a domain) |
 | 4. Production readiness: CI, headers, **CSP with nonces**, rate limits and logging are done; monitoring and deploy are pending | 🟡 Mostly done |
-| 5. Future: **export**, **account deletion**, **read-only sharing** and **workspaces with roles** are done; smart inbox, advanced search, analytics and smart categorisation are not started | 🟡 Started |
+| 5. Future: **export**, **account deletion**, **read-only sharing** and **workspaces with roles** and **Smart Inbox** are done; advanced search, analytics and smart categorisation are not started | 🟡 Started |
 
 ## Session 2: what was added
 
@@ -117,3 +117,10 @@ _Last updated: 2026-12-05 (session 2)_
 - Notes on workspace posts are visible to all members, and the form says so.
 - Not yet: moving posts from personal into a workspace, the extension saving into a workspace, ownership transfer, invitation emails, private notes in workspaces, activity feed.
 - Tests: 83 unit, 58 integration, 13 E2E.
+
+### Session 2, later: Smart Inbox (D-027)
+- **Inbox** in the sidebar, with a count. Posts saved without a collection land there, from the web app or the extension, in every library.
+- Each post shows suggested collections and tags with the reason ("2 posts by Jane Doe are here", "Mentions “pricing”"). The best collection is preselected, and tags are one click each.
+- **File** (or **Done** if nothing is chosen), with Undo, plus **Mark all as done**.
+- Rule-based: nothing leaves your library, and no AI is used.
+- Tests: 90 unit, 63 integration, 14 E2E.

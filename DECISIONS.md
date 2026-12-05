@@ -125,3 +125,17 @@ You approved starting Workspaces from the roadmap.
   - Data export, the browser extension and token API, and collection share links cover the personal library only. Workspaces are shared by membership.
   - Moving a personal post into a workspace, transferring ownership, private notes inside workspaces (roadmap item 5) and activity history (item 6).
 - **Account deletion:** deletes workspaces you own (with their content). Content you added to other people's workspaces stays there, with `created_by` cleared.
+
+### D-027: Smart Inbox, rule-based and explainable (no AI)
+Your roadmap describes Smart Inbox as "organising newly saved posts", and puts the AI features off until later phases.
+- **What's in the inbox:** a new post that was saved without a collection. It leaves the inbox when you file it into a collection, archive it, or mark it done; Undo puts it back.
+  - `in_inbox` is set by a database trigger, so the web app, the extension/API and every workspace behave the same.
+  - The migration put existing posts that have no collection, no tags and aren't archived into the inbox. Their `updated_at` was left unchanged.
+- **Suggestions** (`web/src/lib/inbox-suggest.ts`) come only from the same library's posts you've already organised (the most recent 1,000):
+  - the same author's posts are in that collection or carry that tag;
+  - posts from the same website (LinkedIn excluded, since it says nothing about the topic);
+  - the title or description mentions the collection's or tag's name.
+  - Each suggestion shows its reason ("2 posts by Jane Doe are here"). The top collection is preselected; tags are opt-in.
+  - Nothing is sent anywhere. It's deterministic and covered by unit tests.
+- **Ordering:** oldest first, 50 at a time, so nothing gets buried. "Mark all as done" clears the posts shown.
+- **Viewers** in a workspace can see the inbox but not change it.

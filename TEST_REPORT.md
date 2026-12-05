@@ -6,9 +6,9 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **83 / 83** passed (14 files) |
-| Integration (RLS, account deletion, API tokens, sharing, workspaces) | `npm run test:integration` | ✅ **58 / 58** passed (4 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **13 / 13** passed (latest run against the dev server on :3000; earlier runs on the production build) |
+| Unit | `npm test` | ✅ **90 / 90** passed (15 files) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox) | `npm run test:integration` | ✅ **63 / 63** passed (5 files) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **14 / 14** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -168,3 +168,20 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
   - The viewer joins from Shared with you and sees "View only": no Save, favourite or Edit controls, but the post and its note are visible, and the members list shows the owner.
   - Ada deletes the workspace (the button stays disabled until she types its name). The viewer is switched back to their personal library, and the post is gone.
 - **Not automated:** the editor and admin screens in the browser (their rules are covered by the integration tests).
+
+## Session 2, later: Smart Inbox (D-027)
+- **Unit `inbox-suggest.test.ts`:**
+  - Word handling: stopwords, plurals and numbers.
+  - Suggestions from the same author (case and space differences ignored) and from the same website (LinkedIn ignored), each with its reason.
+  - Matches on collection and tag names; a collection's description needs two matching words.
+  - Ranking and caps; deleted collections and tags are ignored; nothing is suggested without evidence.
+- **Integration `inbox.test.ts`:**
+  - A post saved without a collection enters the inbox; with a collection or archived, it doesn't. The client can't override either on insert.
+  - Filing, archiving, done and undo work; editing other fields keeps the inbox state.
+  - Saves from the extension API follow the same rules, and each workspace has its own inbox.
+- **E2E `inbox.spec.ts`:**
+  - A post filed in a collection stays out of the inbox; two unfiled posts go in, and the sidebar count shows 2.
+  - The Growth ideas suggestion appears with "1 post by Jane Doe is here" and is preselected.
+  - File removes the post (the count drops); Undo brings it back.
+  - A post from another website gets no suggestion and can be marked done. "Mark all as done" gives Inbox zero, and the posts remain in All posts.
+- **Found while testing:** a post on the same website as a filed post got a suggestion. That's the designed behaviour, so the test was adjusted. Also, hovering over a toast keeps it open, so a stack of toasts can cover the inbox buttons briefly; I noted it as a possible UX tweak.

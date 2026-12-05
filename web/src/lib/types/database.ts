@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"saved_posts": {
                   Row: {
-                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"title": string,"updated_at": string,"url": string,"user_id": string,"workspace_id": string | null
+                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"in_inbox": boolean,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"title": string,"updated_at": string,"url": string,"user_id": string,"workspace_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string,"workspace_id"?: string | null
+                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Update: {
-                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"workspace_id"?: string | null
+                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Relationships: [
                     {

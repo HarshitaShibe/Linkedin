@@ -172,3 +172,7 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - RLS: `*_personal_all` (owner, `workspace_id IS NULL`); `*_workspace_read` (any member); `*_workspace_insert|update|delete` (editor and up), via `_my_workspaces(min_role)`.
 - Functions: `create_workspace`, `invite_to_workspace`, `my_workspace_invites`, `respond_workspace_invite`, `set_workspace_member_role`, `remove_workspace_member`, `workspace_role`, and `dashboard_stats(p_workspace_id)`.
 - App: `web/src/server/workspace.ts` (`getCurrentSpace`, `inSpace`), `server/actions/workspaces.ts`, `components/app/workspace-switcher.tsx`, `workspace-settings.tsx`, route `/workspace`. The cookie `ps_workspace` (httpOnly) holds the selection.
+
+## Smart Inbox (D-027)
+- `saved_posts.in_inbox`, maintained by trigger `_inbox_state`: true on insert without a collection; false when filed into a collection or archived. The app sets it to false (done) or true (undo). Partial index `saved_posts_inbox_idx`.
+- `web/src/server/queries.ts`: `inboxCount()` (sidebar) and `getInbox()` (oldest 50, plus suggestions from the library's 1,000 most recent organised posts). `web/src/lib/inbox-suggest.ts` holds the pure scoring. `web/src/server/actions/inbox.ts` holds `fileInboxPost`, `restoreInboxPost` and `markInboxDone`. The UI is `/inbox` (`components/app/inbox-list.tsx`).

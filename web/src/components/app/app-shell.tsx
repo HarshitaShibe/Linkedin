@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, LogOut, Menu, Plus, Search, Settings, Star, Users, UsersRound, X } from "lucide-react";
+import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, Library, LogOut, Menu, Plus, Search, Settings, Star, Users, UsersRound, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { ColorDot, Kbd } from "@/components/ui/misc";
@@ -168,7 +168,7 @@ function Sidebar({ user }: { user: ShellUser }) {
 function SidebarInner({ user }: { user: ShellUser }) {
   const pathname = usePathname();
   const sp = useSearchParams();
-  const { collections, space } = useLibrary();
+  const { collections, space, inboxCount } = useLibrary();
   const [newCollectionOpen, setNewCollectionOpen] = useState(false);
   const isPosts = pathname === "/posts";
   const fav = sp.get("favorites") === "1";
@@ -186,7 +186,8 @@ function SidebarInner({ user }: { user: ShellUser }) {
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-3" aria-label="Main">
         <div className="space-y-0.5">
           <NavLink href="/dashboard" icon={<LayoutGrid className="h-4 w-4" />} label="Dashboard" active={pathname === "/dashboard"} />
-          <NavLink href="/posts" icon={<Inbox className="h-4 w-4" />} label="All posts" active={isPosts && !fav && !arch && !unsorted} />
+          <NavLink href="/inbox" icon={<Inbox className="h-4 w-4" />} label="Inbox" count={inboxCount} active={pathname === "/inbox"} />
+          <NavLink href="/posts" icon={<Library className="h-4 w-4" />} label="All posts" active={isPosts && !fav && !arch && !unsorted} />
           <NavLink href="/posts?favorites=1" icon={<Star className="h-4 w-4" />} label="Favorites" active={isPosts && fav} />
           <NavLink href="/posts?archived=1" icon={<Archive className="h-4 w-4" />} label="Archive" active={isPosts && arch} />
           <NavLink href="/tags" icon={<Hash className="h-4 w-4" />} label="Tags" active={pathname === "/tags"} />

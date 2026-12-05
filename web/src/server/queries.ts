@@ -4,6 +4,7 @@ import { escapeLike, type PostFilters } from "@/lib/validation";
 import { logger } from "@/lib/logger";
 import type { Tables } from "@/lib/types/database";
 import { getCurrentSpace, inSpace } from "@/server/workspace";
+import { suggestForPost, type FiledPost, type InboxSuggestions } from "@/lib/inbox-suggest";
 
 export const PAGE_SIZE = 30;
 
@@ -19,7 +20,7 @@ export type CollectionWithCount = Tables<"collections"> & { post_count: number }
 export type TagWithCount = Tag & { post_count: number; created_at: string };
 
 const POST_SELECT =
-  "id,user_id,workspace_id,created_by,collection_id,url,original_url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,created_at,updated_at,search_text," +
+  "id,user_id,workspace_id,created_by,collection_id,url,original_url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,in_inbox,created_at,updated_at,search_text," +
   "collection:collections(id,name,color,icon)," +
   "post_tags(tag:tags(id,name,color))";
 
@@ -190,4 +191,51 @@ export async function getProfile(userId: string) {
   const supabase = await createClient();
   const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   return data;
+}
+
+export const INBOX_PAGE = 50;
+
+/** Number of posts waiting in the current library's inbox. */
+export async function inboxCount(): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await inSpace(supabase.from("saved_posts").select("id", { count: "exact", head: true }), await getCurrentSpace()).eq("in_inbox", true);
+  if (error) logger.warn("inbox.count_failed", { code: error.code });
+  return count ?? 0;
+}
+
+/** Inbox posts (oldest first, so nothing gets buried) with suggestions from the same library. */
+export async function getInbox(): Promise<{ items: { post: PostWithRelations; suggestions: InboxSuggestions }[]; total: number }> {
+  const supabase = await createClient();
+  const space = await getCurrentSpace();
+  const [inbox, history, collections, tags] = await Promise.all([
+    inSpace(supabase.from("saved_posts").select(POST_SELECT, { count: "exact" }), space)
+      .eq("in_inbox", true)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(INBOX_PAGE),
+    // What was organised recently is the best guide to where new things go.
+    inSpace(supabase.from("saved_posts").select("url,author_name,collection_id,post_tags(tag_id)"), space)
+      .eq("in_inbox", false)
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    inSpace(supabase.from("collections").select("id,name,description"), space),
+    inSpace(supabase.from("tags").select("id,name"), space),
+  ]);
+  for (const r of [inbox, history, collections, tags]) {
+    if (r.error) {
+      logger.error("inbox.load_failed", r.error);
+      throw new DataError("Could not load the inbox.", r.error);
+    }
+  }
+  const filed: FiledPost[] = (history.data ?? []).map((h) => ({
+    url: h.url,
+    author_name: h.author_name,
+    collection_id: h.collection_id,
+    tag_ids: (h.post_tags ?? []).map((pt) => pt.tag_id),
+  }));
+  const posts = ((inbox.data ?? []) as unknown as RawPost[]).map(shapePost);
+  return {
+    total: inbox.count ?? posts.length,
+    items: posts.map((post) => ({ post, suggestions: suggestForPost(post, filed, collections.data ?? [], tags.data ?? []) })),
+  };
 }
