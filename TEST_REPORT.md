@@ -1,14 +1,14 @@
 # Test report
 
-_Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postgres 17.12), Chromium headless shell (Playwright) + Microsoft Edge for the extension spec._
+_Last run: 2026-12-06 (session 2), Windows 11, Node 22.17, local Supabase (Postgres 17.12), Chromium headless shell (Playwright) + Microsoft Edge for the extension spec._
 
 | Suite | Command (in `web/`) | Result |
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
 | Unit | `npm test` | ✅ **102 / 102** passed (17 files) |
-| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins) | `npm run test:integration` | ✅ **78 / 78** passed (8 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **16 / 16** passed (latest run against the dev server on :3000; earlier runs on the production build) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion) | `npm run test:integration` | ✅ **89 / 89** passed (9 files) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **17 / 17** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -236,3 +236,23 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 - **E2E `ux.spec.ts` (extended):** pin from the collection card; it appears under "Pinned collections" on the Overview; unpin from the collection page; the Overview hint comes back.
 - **Manual check in the browser:** a pinned collection moves to the top of the sidebar with a pin marker and appears on the Overview.
 - **Environment:** a run hit `ENOSPC` because drive C: was full. I cleared the dev server's regenerable cache (`web/.next/dev/cache`, 454 MB), restarted the dev server and reran: all passed.
+
+## Personal notes + collaboration (D-031)
+- **Integration `discussion.test.ts` (11):**
+  - Private notes are visible only to their writer (not the owner, not outsiders).
+  - You can't write them for someone else, on a post you can't see, or on a personal post (42501).
+  - Others can't change or delete yours.
+  - Author and workspace come from the database, whatever the client sends.
+  - Members read the discussion; outsiders don't.
+  - Viewers can't comment; nobody can comment on a personal post (23514).
+  - Only the author edits; `edited_at` is set; changing `author_id` is refused (42501).
+  - Viewers can't delete; admins and authors can.
+  - Blank comments are refused.
+  - Leaving the workspace removes your private notes and your access, and your comment stays.
+- **E2E `collaboration.spec.ts`:** owner, editor and viewer in one workspace.
+  - The editor's private note autosaves and survives a reload; the owner and viewer see an empty private-notes field.
+  - The editor comments and edits ("edited" shown).
+  - The viewer reads the comment, with no buttons and no composer.
+  - The owner deletes it as an admin.
+- **Bug found by the E2E spec and fixed:** saving private notes failed with "You can't add private notes to this post", because the upsert needed UPDATE rights on key columns that aren't granted. It now updates, then inserts.
+- **Manual check in the browser (demo account):** posting, editing and deleting a comment on the seeded team post.

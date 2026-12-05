@@ -137,6 +137,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"post_comments": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"edited_at": string | null,"id": string,"post_id": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"post_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"post_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "post_comments_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "saved_posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "post_comments_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"post_private_notes": {
+                  Row: {
+                    "body": string,"post_id": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"post_id": string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "body"?: string,"post_id"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "post_private_notes_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "saved_posts"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"post_tags": {
                   Row: {
                     "created_at": string,"post_id": string,"tag_id": string,"user_id": string,"workspace_id": string | null

@@ -27,6 +27,7 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 - **Pinned collections:** pin the collections you use most; they stay at the top of the sidebar and the Overview (pins are personal, even in team workspaces).
 - **Advanced search:** operators like `author:"Jane Doe"`, `tag:ai`, `site:arxiv.org`, `in:"Growth ideas"`, `is:favorite`, `has:notes`, `after:2026-01-01`, `"exact phrase"` and `-exclude`; ranked results with stemming, highlighted matches (including in your notes), removable chips and an Advanced form.
 - **Workspaces:** shared libraries for research, projects or teams, with their own collections, posts and tags. Invite people as admin, editor or viewer; switch libraries from the sidebar. Your personal library stays private.
+- **Notes and discussion in workspaces:** team notes everyone sees, private notes only you see, and a discussion on each post (viewers read, editors and above comment).
 - **Tags:** create inline while saving, rename, recolor, delete, filter by tag.
 - **Find things:** search titles, notes, descriptions and authors; filter by collection, tag, favorites, archive; sort by newest, oldest, title, custom order, recently opened.
 - **Productivity:** favorites, archive (with undo), copy link, open on LinkedIn (tracks "recently opened"), keyboard shortcuts (`N` save, `/` search).

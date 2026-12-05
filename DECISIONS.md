@@ -181,3 +181,18 @@ Target audience: LinkedIn power users. The journey: Save → Organise → Retrie
   - Pinned collections come first (newest pin first) in the sidebar, with a pin marker, and on the Collections page.
   - The Overview has a "Pinned collections" row; Recent collections leaves those out.
   - You pin from the pin icon on a collection card or the Pin button on its page.
+
+### D-031: Personal notes and discussion on workspace posts
+- **Three kinds of notes on a workspace post:**
+  - **Team notes:** the post's existing `notes`, visible to every member and now labelled that way.
+  - **My private notes:** `post_private_notes (user_id, post_id)`, visible only to you, even to the owner. Personal-library posts don't need them; their notes are already private.
+  - **Discussion:** `post_comments`, a flat, time-ordered thread.
+- **Who can do what (enforced by RLS, column grants and a trigger, not the UI):**
+  - Every member reads the discussion.
+  - Editors, admins and owners comment. Viewers read only, consistent with "View only" elsewhere.
+  - You edit only your own comments ("edited" is shown).
+  - You delete your own comments. Admins and owners can delete anyone's (the confirmation says so).
+  - The database sets the author and the workspace; after insert only the text can change (`update(body)` grant plus a trigger).
+- **Leaving a workspace:** your private notes there are deleted (`_member_left` trigger). Your comments stay with the team's discussion; if the account is deleted they show as "Former member".
+- **Writes without upsert:** private notes are saved as update-then-insert, because an upsert would need UPDATE rights on `user_id` and `post_id`, which aren't granted.
+- **Not included (later, needs your go-ahead):** search over private notes and comments, comment counts on cards, live updates and @mentions (roadmap item 6, Activity + Notifications), threaded replies.

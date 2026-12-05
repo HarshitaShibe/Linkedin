@@ -127,3 +127,10 @@ See PROJECT_STATUS.md › Prioritised task list.
 - Added a `collection_pins` table with RLS, `setCollectionPinned`, pins loaded with collections, a pin toggle on cards and the collection page, and a Pinned section on the Overview.
 - Tests: 5 integration tests and an extended E2E spec.
 - The disk filled up during an E2E run. I cleared the dev server's own cache and restarted it.
+
+## 2026-12-06: Personal notes + collaboration
+- Added `post_private_notes` and `post_comments` (migration `20261214000001`) with RLS, column grants and guard triggers, server actions, and the post-page UI: Team notes, My private notes and Discussion.
+- The same migration tightens `collection_pins` grants to exactly what its policies use.
+- The demo seed now adds a teammate, a "Research group" workspace with a discussion and a private note.
+- The new E2E spec caught that private-note upserts were refused by the column grants; they're now update-then-insert.
+- Tests: 11 integration tests and a three-user E2E spec.

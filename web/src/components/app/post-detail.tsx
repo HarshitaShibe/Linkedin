@@ -12,14 +12,17 @@ import { Select } from "@/components/ui/input";
 import { movePost } from "@/lib/actions/posts";
 import { toast } from "sonner";
 import { NotesEditor } from "./notes-editor";
+import { Discussion } from "./discussion";
+import { setPrivateNotes } from "@/lib/actions/discussion";
+import type { Discussion as DiscussionData } from "@/server/discussion";
 import { ColorDot, TagChip } from "@/components/ui/misc";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import { linkInfo } from "@/lib/save-url";
 
-export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; canEdit?: boolean }) {
+export function PostDetail({ post, canEdit = true, discussion = null }: { post: PostWithRelations; canEdit?: boolean; discussion?: DiscussionData | null }) {
   const actions = usePostActions(post);
   const link = linkInfo(post.url);
-  const { openEditPost, space } = useLibrary();
+  const { openEditPost } = useLibrary();
   const router = useRouter();
 
   return (
@@ -98,14 +101,14 @@ export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; 
           {canEdit ? (
             <>
               <label htmlFor="detail-notes" className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-faint">
-                Notes
-                {space.id && <span className="font-normal normal-case tracking-normal"> · visible to everyone in {space.name}</span>}
+                {discussion ? "Team notes" : "Notes"}
+                {discussion && <span className="font-normal normal-case tracking-normal"> · visible to everyone in {discussion.workspaceName}</span>}
               </label>
               <NotesEditor key={post.id} postId={post.id} initial={post.notes} />
             </>
           ) : (
             <>
-              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">Notes</h2>
+              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">{discussion ? "Team notes" : "Notes"}</h2>
               {post.notes ? (
                 <div className="whitespace-pre-wrap rounded-xl border border-border bg-surface p-4 text-[15px] leading-relaxed shadow-sm">{post.notes}</div>
               ) : (
@@ -114,6 +117,31 @@ export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; 
             </>
           )}
         </section>
+        {discussion && (
+          <section>
+            <label htmlFor="private-notes" className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-faint">
+              My private notes <span className="font-normal normal-case tracking-normal">· only you can see these</span>
+            </label>
+            <NotesEditor
+              key={`private-${post.id}`}
+              id="private-notes"
+              postId={post.id}
+              initial={discussion.privateNotes}
+              placeholder="Your own thoughts on this post, kept out of the team's view…"
+              save={(text) => setPrivateNotes(post.id, text)}
+            />
+          </section>
+        )}
+        {discussion && (
+          <Discussion
+            key={`discussion-${post.id}`}
+            postId={post.id}
+            workspaceName={discussion.workspaceName}
+            initial={discussion.comments}
+            canComment={discussion.canComment}
+            canModerate={discussion.canModerate}
+          />
+        )}
         <section className="rounded-xl border border-border bg-surface-2/50 p-4 text-[13px]">
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
             <dt className="text-faint">Link</dt>

@@ -195,3 +195,10 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - `collection_pins` is per user. `listCollections` and `getCollection` embed `collection_pins(pinned_at)`; RLS returns only your row. `pinnedFirst()` orders pinned collections first.
 - The Overview loads pins with `collection_pins!inner`.
 - Pin and unpin go through `setCollectionPinned(id, pinned)` (server action) and `PinButton` (UI).
+
+## Private notes and discussion (D-031)
+- Tables: `post_private_notes` (PK `user_id, post_id`; own rows only) and `post_comments` (members read; editors insert; author updates `body`; author or admin deletes). Both revoke Supabase's default privileges and grant exactly what the policies use.
+- `_comment_guard()` (before insert/update) sets `workspace_id` from the post and `author_id := auth.uid()`, refuses personal posts (23514) and freezes everything but `body` on update, setting `edited_at`.
+- `_member_left()` (security definer, after delete on `workspace_members`) removes the departing member's private notes in that workspace.
+- Server: `server/discussion.ts` `getDiscussion(post)` loads comments, member emails and your private note through RLS; `server/actions/discussion.ts` has `setPrivateNotes`, `addComment`, `editComment` and `deleteComment` (rate limit `comment.write`, 30/min). The client calls them through `lib/actions/discussion.ts`.
+- UI: the post page shows Team notes, My private notes (a second `NotesEditor` with a custom `save`) and `components/app/discussion.tsx`.

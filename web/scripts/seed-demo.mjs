@@ -6,6 +6,7 @@
 // refuses to run against anything but a local Supabase. Never use in production.
 //
 // Demo sign-in (local only):  demo@postshelf.test  /  Demo-postshelf-2026!
+// Teammate (editor in the demo workspace):  teammate@postshelf.test  /  same password
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
@@ -25,9 +26,9 @@ if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) throw new Error(`Refusi
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(url, env.SUPABASE_TEST_SERVICE_KEY, opts);
 
+const TEAMMATE = "teammate@postshelf.test";
 const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
-const old = list.users.find((u) => u.email === EMAIL);
-if (old) await admin.auth.admin.deleteUser(old.id);
+for (const u of list.users.filter((u) => u.email === EMAIL || u.email === TEAMMATE)) await admin.auth.admin.deleteUser(u.id);
 const { data: created, error } = await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true, user_metadata: { full_name: "Demo User" } });
 if (error) throw error;
 const uid = created.user.id;
@@ -90,4 +91,30 @@ for (const [i, p] of posts.entries()) {
   );
   if (p.tags?.length) await one(admin.from("post_tags").insert(p.tags.map((t) => ({ post_id: row.id, tag_id: tag[t], user_id: uid }))));
 }
-console.log(`Demo library ready: ${posts.length} posts. Sign in at /login as ${EMAIL}.`);
+// A team workspace with a teammate, team notes, a discussion and a private note.
+const signIn = async (email) => {
+  const c = createClient(url, env.SUPABASE_TEST_PUBLISHABLE_KEY, opts);
+  const { error: e } = await c.auth.signInWithPassword({ email, password: PASSWORD });
+  if (e) throw e;
+  return c;
+};
+const { error: mateError } = await admin.auth.admin.createUser({ email: TEAMMATE, password: PASSWORD, email_confirm: true, user_metadata: { full_name: "Sam Teammate" } });
+if (mateError) throw mateError;
+const me = await signIn(EMAIL);
+const them = await signIn(TEAMMATE);
+const ws = await one(me.rpc("create_workspace", { p_name: "Research group", p_kind: "research" }));
+await one(me.rpc("invite_to_workspace", { p_workspace_id: ws, p_email: TEAMMATE, p_role: "editor" }));
+const invite = (await one(them.rpc("my_workspace_invites"))).find((i) => i.workspace_id === ws);
+await one(them.rpc("respond_workspace_invite", { p_invite_id: invite.id, p_accept: true }));
+const teamPost = await one(
+  me.from("saved_posts").insert({
+    user_id: uid, workspace_id: ws, ...li("7390000000000000100"),
+    title: "Survey: retrieval-augmented generation in 2026", author_name: "Dr. Mei Lin",
+    description: "A map of RAG variants with benchmarks.", notes: "Reading group pick for next week.",
+  }).select("id").single(),
+);
+await one(them.from("post_comments").insert({ post_id: teamPost.id, body: "Section 3 compares rerankers. Can we try two of them on our dataset?", workspace_id: ws }));
+await one(me.from("post_comments").insert({ post_id: teamPost.id, body: "Yes, I'll set up the eval on Thursday.", workspace_id: ws }));
+await one(me.from("post_private_notes").insert({ post_id: teamPost.id, body: "Ask Sam about the GPU budget before Thursday." }));
+
+console.log(`Demo library ready: ${posts.length} posts + a "Research group" workspace. Sign in at /login as ${EMAIL} (or ${TEAMMATE}).`);

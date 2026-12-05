@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-12-05 (session 2)_
+_Last updated: 2026-12-06 (session 2)_
 
 **Overall:** Phases 1–3 are **implemented and tested locally**: the web app, the token API and the Chrome/Edge MV3 extension. Not deployed. Code is on GitHub (https://github.com/HarshitaShibe/Linkedin, **public**); CI is green ([first run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)).
 
@@ -10,10 +10,10 @@ _Last updated: 2026-12-05 (session 2)_
 |---|---|
 | Does the app run locally? | ✅ `npx supabase start`, then `cd web; npm run dev` (also `npm run build && npm start`) |
 | Is authentication working? | ✅ Sign-up, sign-in, sign-out, protected routes and password reset (email link through Mailpit) are all E2E-tested. Google OAuth is implemented but **needs your Google credentials to test** |
-| Are migrations applied correctly? | ✅ 12 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
-| Are RLS policies tested? | ✅ 78 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces) |
+| Are migrations applied correctly? | ✅ 13 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
+| Are RLS policies tested? | ✅ 89 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces, pins, private notes and discussion) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 102 unit · 78 integration · 16 E2E · typecheck · lint · build (CI) |
+| Are tests passing? | ✅ 102 unit · 89 integration · 17 E2E · typecheck · lint · build (CI) |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
@@ -148,3 +148,10 @@ _Last updated: 2026-12-05 (session 2)_
 ### Pinned collections (D-030)
 - Pin a collection from its card or its page. Pins are personal (also in team workspaces, where viewers can pin too).
 - Pinned collections come first in the sidebar and on the Collections page, and have their own row on the Overview.
+
+### Personal notes + collaboration (D-031)
+- On a workspace post: **Team notes** (shared, now labelled), **My private notes** (only you, autosaved) and a **Discussion** (comments).
+- Viewers read the discussion but can't comment; editors and above comment; you edit and delete your own; admins and owners can delete any comment.
+- Leaving a workspace deletes your private notes there; your comments stay.
+- Not yet (needs your go-ahead): search over private notes and comments, comment counts on cards, live updates and @mentions (roadmap item 6).
+- Tests: 102 unit, 89 integration, 17 E2E.
