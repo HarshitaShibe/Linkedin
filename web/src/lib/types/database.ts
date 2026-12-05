@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "collections": {
+            "api_tokens": {
+                  Row: {
+                    "created_at": string,"id": string,"last_used_at": string | null,"name": string,"token_hash": string,"token_prefix": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"last_used_at"?: string | null,"name": string,"token_hash": string,"token_prefix": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"last_used_at"?: string | null,"name"?: string,"token_hash"?: string,"token_prefix"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"collections": {
                   Row: {
                     "color": string,"created_at": string,"description": string | null,"icon": string | null,"id": string,"last_accessed_at": string | null,"name": string,"position": number,"updated_at": string,"user_id": string
                   }
@@ -131,8 +145,26 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "consume_rate_limit":
+            "_api_user":
+{ Args: { "p_token": string }; Returns: string
+                           },
+"_consume_rate_limit":
+{ Args: { "p_action": string,"p_limit": number,"p_uid": string,"p_window_seconds": number }; Returns: boolean
+                           },
+"api_find_post":
+{ Args: { "p_canonical_key": string,"p_token": string }; Returns: Json
+                           },
+"api_library":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"api_save_post":
+{ Args: { "p_canonical_key": string,"p_collection_id"?: string,"p_notes"?: string,"p_tag_names"?: (string)[],"p_title": string,"p_token": string,"p_url": string }; Returns: Json
+                           },
+"consume_rate_limit":
 { Args: { "p_action": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"create_api_token":
+{ Args: { "p_name": string }; Returns: string
                            },
 "dashboard_stats":
 { Args: Record<PropertyKey, never>; Returns: {

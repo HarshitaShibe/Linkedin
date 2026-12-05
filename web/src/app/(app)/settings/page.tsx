@@ -4,12 +4,18 @@ import { getProfile } from "@/server/queries";
 import { PageHeader } from "@/components/ui/misc";
 import { DeleteAccountForm, ExportButtons, ProfileForm } from "@/components/app/settings-forms";
 import { ThemeToggle } from "@/components/app/theme-toggle";
+import { ApiTokens } from "@/components/app/api-tokens";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const profile = await getProfile(user.id);
+  const supabase = await createClient();
+  const [profile, tokens] = await Promise.all([
+    getProfile(user.id),
+    supabase.from("api_tokens").select("id,name,token_prefix,created_at,last_used_at").order("created_at", { ascending: false }),
+  ]);
   return (
     <div className="max-w-2xl">
       <PageHeader title="Settings" />
@@ -19,6 +25,9 @@ export default async function SettingsPage() {
         </Section>
         <Section title="Appearance" description="Choose light, dark, or follow your system.">
           <ThemeToggle />
+        </Section>
+        <Section title="Browser extension" description="Connect the Chrome extension from its Connect button, or create a token here. Each token can save posts to your library.">
+          <ApiTokens tokens={tokens.data ?? []} />
         </Section>
         <Section title="Export your data" description="Download your whole library — posts, notes, tags and collections.">
           <ExportButtons />

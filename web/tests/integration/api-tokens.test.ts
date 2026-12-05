@@ -1,0 +1,149 @@
+/**
+ * Personal API tokens + token-authenticated functions used by the extension.
+ * Real local Supabase, real users.
+ */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../../src/lib/types/database";
+
+const URL = process.env.SUPABASE_TEST_URL;
+const PUB = process.env.SUPABASE_TEST_PUBLISHABLE_KEY;
+const SERVICE = process.env.SUPABASE_TEST_SERVICE_KEY;
+const d = URL && PUB && SERVICE ? describe : describe.skip;
+
+type Client = SupabaseClient<Database>;
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const run = Date.now().toString(36);
+const KEY = (n: number) => `urn:li:activity:8${String(n).padStart(18, "0")}`;
+const LINK = (n: number) => `https://www.linkedin.com/feed/update/${KEY(n)}/`;
+
+let admin: SupabaseClient;
+let anon: Client;
+const users: { id: string; client: Client }[] = [];
+
+async function makeUser(name: string) {
+  const email = `tok-${name}-${run}@example.test`;
+  const password = `pw-${run}-${name}-Secure!`;
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw error;
+  const client = createClient<Database>(URL!, PUB!, opts);
+  await client.auth.signInWithPassword({ email, password });
+  const u = { id: data.user.id, client };
+  users.push(u);
+  return u;
+}
+
+d("api tokens", () => {
+  let alice: { id: string; client: Client };
+  let bob: { id: string; client: Client };
+  let aliceToken: string;
+  let aliceCollection: string;
+  let bobCollection: string;
+
+  beforeAll(async () => {
+    admin = createClient(URL!, SERVICE!, opts);
+    anon = createClient<Database>(URL!, PUB!, opts);
+    alice = await makeUser("alice");
+    bob = await makeUser("bob");
+    const t = await alice.client.rpc("create_api_token", { p_name: "Laptop" });
+    expect(t.error).toBeNull();
+    aliceToken = t.data!;
+    aliceCollection = (await alice.client.from("collections").insert({ name: "Ideas", user_id: alice.id }).select("id").single()).data!.id;
+    bobCollection = (await bob.client.from("collections").insert({ name: "Bob's", user_id: bob.id }).select("id").single()).data!.id;
+  });
+
+  afterAll(async () => {
+    await Promise.all(users.map((u) => admin?.auth.admin.deleteUser(u.id)));
+  });
+
+  it("creates a token that's shown once and stored only as a hash", async () => {
+    expect(aliceToken).toMatch(/^psk_[0-9a-f]{48}$/);
+    const { data } = await alice.client.from("api_tokens").select("id,name,token_prefix,last_used_at");
+    expect(data).toHaveLength(1);
+    expect(data![0]).toMatchObject({ name: "Laptop", token_prefix: aliceToken.slice(0, 12), last_used_at: null });
+    // The hash column is not readable by clients.
+    const hash = await alice.client.from("api_tokens").select("token_hash");
+    expect(hash.error).not.toBeNull();
+    const { data: stored } = await admin.from("api_tokens").select("token_hash").eq("user_id", alice.id).single();
+    expect(stored.token_hash).not.toContain(aliceToken.slice(4));
+  });
+
+  it("users can't see, create for, or revoke other users' tokens", async () => {
+    expect((await bob.client.from("api_tokens").select("id")).data).toEqual([]);
+    const ins = await bob.client.from("api_tokens").insert({ user_id: alice.id, name: "x", token_hash: "h", token_prefix: "p" } as never);
+    expect(ins.error).not.toBeNull();
+    const del = await bob.client.from("api_tokens").delete().eq("user_id", alice.id).select("id");
+    expect(del.data ?? []).toEqual([]);
+    expect((await anon.rpc("create_api_token", { p_name: "x" })).error).not.toBeNull();
+  });
+
+  it("api_library returns only the token owner's collections and tags", async () => {
+    const { data, error } = await anon.rpc("api_library", { p_token: aliceToken });
+    expect(error).toBeNull();
+    const lib = data as { collections: { id: string }[]; tags: unknown[]; user: { email: string } };
+    expect(lib.collections.map((c) => c.id)).toEqual([aliceCollection]);
+    expect(lib.user.email).toBe(`tok-alice-${run}@example.test`);
+    const { data: row } = await alice.client.from("api_tokens").select("last_used_at").single();
+    expect(row!.last_used_at).not.toBeNull();
+  });
+
+  it("rejects malformed, unknown and revoked tokens", async () => {
+    for (const bad of ["", "nope", "psk_" + "0".repeat(48), aliceToken.toUpperCase()]) {
+      const r = await anon.rpc("api_library", { p_token: bad });
+      expect(r.error?.code).toBe("28000");
+    }
+    const tmp = (await alice.client.rpc("create_api_token", { p_name: "temp" })).data!;
+    expect((await anon.rpc("api_library", { p_token: tmp })).error).toBeNull();
+    await alice.client.from("api_tokens").delete().eq("name", "temp");
+    expect((await anon.rpc("api_library", { p_token: tmp })).error?.code).toBe("28000");
+  });
+
+  it("api_save_post saves into the owner's library, creates tags, and detects duplicates", async () => {
+    const save = await anon.rpc("api_save_post", {
+      p_token: aliceToken,
+      p_url: LINK(1),
+      p_canonical_key: KEY(1),
+      p_title: "From the extension",
+      p_notes: "quick note",
+      p_collection_id: aliceCollection,
+      p_tag_names: ["#AI", "ai", "growth"],
+    });
+    expect(save.error).toBeNull();
+    const result = save.data as { id: string; duplicate: boolean };
+    expect(result.duplicate).toBe(false);
+
+    const { data: post } = await alice.client.from("saved_posts").select("title,notes,collection_id,user_id,post_tags(tag:tags(name))").eq("id", result.id).single();
+    expect(post).toMatchObject({ title: "From the extension", notes: "quick note", collection_id: aliceCollection, user_id: alice.id });
+    expect((post!.post_tags as { tag: { name: string } }[]).map((t) => t.tag.name).sort()).toEqual(["AI", "growth"]);
+
+    const again = await anon.rpc("api_save_post", { p_token: aliceToken, p_url: LINK(1), p_canonical_key: KEY(1), p_title: "dup" });
+    expect(again.data).toEqual({ id: result.id, duplicate: true });
+
+    const found = await anon.rpc("api_find_post", { p_token: aliceToken, p_canonical_key: KEY(1) });
+    expect(found.data).toEqual({ id: result.id, title: "From the extension" });
+    // Bob's view: nothing.
+    expect((await bob.client.from("saved_posts").select("id")).data).toEqual([]);
+  });
+
+  it("a token can't write into another user's collection", async () => {
+    const r = await anon.rpc("api_save_post", { p_token: aliceToken, p_url: LINK(2), p_canonical_key: KEY(2), p_title: "x", p_collection_id: bobCollection });
+    expect(r.error?.code).toBe("23503");
+  });
+
+  it("database constraints still apply through the API", async () => {
+    const r = await anon.rpc("api_save_post", { p_token: aliceToken, p_url: "https://evil.com/x", p_canonical_key: "k-evil", p_title: "x" });
+    expect(r.error?.code).toBe("23514");
+  });
+
+  it("internal helpers are not callable by clients", async () => {
+    expect((await anon.rpc("_api_user" as never, { p_token: aliceToken } as never)).error).not.toBeNull();
+    expect((await alice.client.rpc("_consume_rate_limit" as never, { p_uid: alice.id, p_action: "x", p_limit: 1, p_window_seconds: 1 } as never)).error).not.toBeNull();
+  });
+
+  it("caps tokens at 10 per user", async () => {
+    const u = await makeUser("many");
+    for (let i = 0; i < 10; i++) expect((await u.client.rpc("create_api_token", { p_name: `t${i}` })).error).toBeNull();
+    const eleventh = await u.client.rpc("create_api_token", { p_name: "t10" });
+    expect(eleventh.error?.message).toMatch(/token limit/);
+  });
+});
