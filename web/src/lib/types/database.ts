@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"saved_posts": {
                   Row: {
-                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"description": string | null,"id": string,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"position": number,"search_text": string | null,"title": string,"updated_at": string,"url": string,"user_id": string
+                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"description": string | null,"id": string,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"title": string,"updated_at": string,"url": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"position"?: number,"search_text"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string
+                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string
                   }
                   Update: {
-                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"position"?: number,"search_text"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string
+                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"description"?: string | null,"id"?: string,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -151,6 +151,9 @@ isOneToOne: false
 "_consume_rate_limit":
 { Args: { "p_action": string,"p_limit": number,"p_uid": string,"p_window_seconds": number }; Returns: boolean
                            },
+"api_consume_rate_limit":
+{ Args: { "p_action": string,"p_limit": number,"p_token": string,"p_window_seconds": number }; Returns: boolean
+                           },
 "api_find_post":
 { Args: { "p_canonical_key": string,"p_token": string }; Returns: Json
                            },
@@ -158,7 +161,7 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: Json
                            },
 "api_save_post":
-{ Args: { "p_canonical_key": string,"p_collection_id"?: string,"p_notes"?: string,"p_tag_names"?: (string)[],"p_title": string,"p_token": string,"p_url": string }; Returns: Json
+{ Args: { "p_canonical_key": string,"p_collection_id"?: string,"p_notes"?: string,"p_original_url"?: string,"p_tag_names"?: (string)[],"p_title": string,"p_token": string,"p_url": string }; Returns: Json
                            },
 "consume_rate_limit":
 { Args: { "p_action": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean

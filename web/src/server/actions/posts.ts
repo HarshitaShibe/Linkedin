@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { parseLinkedInUrl } from "@/lib/linkedin-url";
+import { intakeLink, type Resolution } from "@/server/link-intake";
 import { postInputSchema, postUpdateSchema, type PostInput } from "@/lib/validation";
 import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result";
 import { logger } from "@/lib/logger";
@@ -38,18 +38,38 @@ async function findDuplicate(
   return data ?? null;
 }
 
-/** Live duplicate check while typing a URL in the form. */
-export async function checkPostUrl(
-  url: string,
-  excludeId?: string,
-): Promise<ActionResult<{ url: string; duplicate: DuplicateInfo | null }>> {
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+function intake(supabase: Supabase, url: string, originalUrl?: string | null) {
+  return intakeLink(String(url ?? ""), { originalUrl, allowResolve: () => consumeRateLimit(supabase, "link.resolve") });
+}
+
+export interface UrlCheck {
+  url: string;
+  originalUrl: string | null;
+  resolution: Resolution;
+  suggestedTitle: string;
+  author: string | null;
+  duplicate: DuplicateInfo | null;
+}
+
+/** Live check while typing a URL in the form: validates, resolves short links, finds duplicates. */
+export async function checkPostUrl(url: string, excludeId?: string): Promise<ActionResult<UrlCheck>> {
   const ctx = await authed();
   if (!ctx) return fail("You're signed out. Sign in again.", { code: "unauthorized" });
-  const parsed = parseLinkedInUrl(String(url ?? ""));
+  const parsed = await intake(ctx.supabase, url);
   if (!parsed.ok) return fail(parsed.error, { code: "validation", fieldErrors: { url: parsed.error } });
   const exclude = excludeId && idSchema.safeParse(excludeId).success ? excludeId : undefined;
-  const duplicate = await findDuplicate(ctx.supabase, parsed.value.canonicalKey, exclude);
-  return ok({ url: parsed.value.url, duplicate });
+  const link = parsed.value;
+  const duplicate = await findDuplicate(ctx.supabase, link.canonicalKey, exclude);
+  return ok({
+    url: link.url,
+    originalUrl: link.originalUrl,
+    resolution: link.resolution,
+    suggestedTitle: link.suggestedTitle,
+    author: link.author,
+    duplicate,
+  });
 }
 
 async function applyTags(supabase: Awaited<ReturnType<typeof createClient>>, postId: string, tagIds: string[]) {
@@ -58,9 +78,9 @@ async function applyTags(supabase: Awaited<ReturnType<typeof createClient>>, pos
 }
 
 function duplicateFail(dup: DuplicateInfo) {
-  return fail(`You already saved this post as “${dup.title}”.`, {
+  return fail(`You already saved this as “${dup.title}”.`, {
     code: "duplicate",
-    fieldErrors: { url: "This post is already in your library." },
+    fieldErrors: { url: "This link is already in your library." },
     meta: { postId: dup.id, title: dup.title },
   });
 }
@@ -75,7 +95,7 @@ export async function createPost(input: PostInput): Promise<ActionResult<{ id: s
     return fail("Please fix the highlighted fields.", { code: "validation", fieldErrors: zodFieldErrors(parsedInput.error.issues) });
   }
   const v = parsedInput.data;
-  const url = parseLinkedInUrl(v.url);
+  const url = await intake(supabase, v.url, v.originalUrl);
   if (!url.ok) return fail(url.error, { code: "validation", fieldErrors: { url: url.error } });
 
   if (!(await consumeRateLimit(supabase, "post.create"))) {
@@ -90,6 +110,7 @@ export async function createPost(input: PostInput): Promise<ActionResult<{ id: s
     .insert({
       user_id: user.id,
       url: url.value.url,
+      original_url: url.value.originalUrl,
       canonical_key: url.value.canonicalKey,
       title: v.title,
       description: v.description,
@@ -138,7 +159,7 @@ export async function updatePost(input: PostInput & { id: string }): Promise<Act
     return fail("Please fix the highlighted fields.", { code: "validation", fieldErrors: zodFieldErrors(parsedInput.error.issues) });
   }
   const v = parsedInput.data;
-  const url = parseLinkedInUrl(v.url);
+  const url = await intake(supabase, v.url, v.originalUrl);
   if (!url.ok) return fail(url.error, { code: "validation", fieldErrors: { url: url.error } });
 
   if (!(await consumeRateLimit(supabase, "post.write"))) {
@@ -152,6 +173,7 @@ export async function updatePost(input: PostInput & { id: string }): Promise<Act
     .from("saved_posts")
     .update({
       url: url.value.url,
+      original_url: url.value.originalUrl,
       canonical_key: url.value.canonicalKey,
       title: v.title,
       description: v.description,

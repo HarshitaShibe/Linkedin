@@ -6,9 +6,9 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **38 / 38** passed (7 files) |
-| Integration (RLS, account deletion, API tokens) | `npm run test:integration` | ✅ **29 / 29** passed (2 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **9 / 9** passed (production build) |
+| Unit | `npm test` | ✅ **67 / 67** passed (11 files) |
+| Integration (RLS, account deletion, API tokens) | `npm run test:integration` | ✅ **31 / 31** passed (2 files) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **10 / 10** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -89,3 +89,33 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 | `npm run db:types` truncated `database.ts` when the Supabase CLI wasn't on PATH (shell redirect ran first) | `scripts/gen-db-types.mjs` writes the file only on success |
 | "Password updated" toast shown twice under React Strict Mode | toast given a stable id |
 | Password reset email link to port 3100 refused by Supabase | `localhost:3100` added to `additional_redirect_urls` |
+
+## Session 2, later: any-link saving and short-link resolution
+
+- **Unit `save-url.test.ts`:**
+  - Any http(s) link is accepted. Tracking removal is known-list only, and site-specific removal applies only on that site.
+  - Equivalent URLs share one duplicate key (www, scheme, param order, trailing slash, fragment), while `#/` app routes stay distinct.
+  - Refused: `javascript:`, `ftp:`, `data:`, credentials, localhost/private/metadata hosts, and hex/decimal IP tricks.
+  - LinkedIn rules are kept, and look-alike hosts are not treated as LinkedIn.
+  - Redirect wrappers are unwrapped offline, including when they wrap `javascript:` or private targets. Short links are detected; title suggestions work.
+- **Unit `url-resolver.test.ts`** (fake DNS and HTTP):
+  - Address blocking for IPv4 and IPv6, including mapped, NAT64, 6to4 and ULA metadata addresses. Public addresses are allowed.
+  - The destination is not requested (LinkedIn never is). Chains and relative redirects work.
+  - Private DNS is refused, even when only one of several addresses is private.
+  - Every redirect target is checked: metadata IP, localhost, a shortener that resolves privately, `javascript:`, `file:`, non-default ports.
+  - Loops, too many redirects, 404s, non-redirects, missing Location, refused connections, NXDOMAIN, and hop and DNS timeouts are all handled.
+- **Unit `link-intake.test.ts`:** a resolved short link keeps its original; a failed one is saved with a warning; a short link to an unsavable page is refused; the rate limit stops network work; client-supplied originals are accepted only if they are short links.
+- **Unit `extension-capture.test.ts`:** the extension picks the link first, then a selected URL, then the page URL.
+- **Real network (manual, once):**
+  - `youtu.be/…` resolved to `youtube.com/watch?v=…` in 1 hop.
+  - Unknown bit.ly and lnkd.in slugs reported HTTP 404.
+- **Integration:**
+  - The DB refuses non-web URLs and bad `original_url`.
+  - `api_save_post` stores `original_url` (not when it equals `url`), and `search_text` includes the URL.
+  - `api_consume_rate_limit` works per token, refuses unknown tokens and allows only `api.*` actions.
+- **E2E:**
+  - Web form: refuses `javascript:` and private addresses; saves an example.com link with the title suggested, tracking removed, the site shown on the card and "Open on example.com"; detects a duplicate across http/www/tracking variants; finds it by searching the site name.
+  - Extension panel: saves a link from another site with "Removed tracking" shown, and refuses the metadata address.
+- **Not automated:**
+  - The real right-click menu on links, selections and pages.
+  - Resolution of a real short link through the whole UI (the E2E tests avoid outside network access).

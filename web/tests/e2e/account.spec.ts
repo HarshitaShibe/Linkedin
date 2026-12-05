@@ -15,8 +15,8 @@ test("export library as CSV/JSON, then delete the account", async ({ page }) => 
 
   // One post with a comma in the title and a formula-like note.
   await page.getByRole("button", { name: "Save post" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Save a LinkedIn post" });
-  await dialog.getByLabel("Post URL").fill("https://www.linkedin.com/feed/update/urn:li:activity:7999999999999999999/");
+  const dialog = page.getByRole("dialog", { name: "Save a post or link" });
+  await dialog.getByLabel("Link", { exact: true }).fill("https://www.linkedin.com/feed/update/urn:li:activity:7999999999999999999/");
   await dialog.getByLabel("Title").fill("Hiring, the hard way");
   await dialog.getByLabel(/^Notes/).fill("=1+1");
   await dialog.getByRole("button", { name: "Save post" }).click();

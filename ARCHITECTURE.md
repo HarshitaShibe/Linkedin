@@ -123,7 +123,7 @@ popup / context menu ──Bearer psk_…──▶ /api/v1/* (Next.js route, pub
   - Host permission only for the web app's origin. No content scripts, cookies or linkedin.com access.
 - **Entry points:**
   - Toolbar popup (active tab URL) and Alt+Shift+S.
-  - Right-click menu "Save to Postshelf", restricted by `targetUrlPatterns` to post/article links. It opens the **side panel** (`chrome.sidePanel.open`, called synchronously inside the click handler) at `popup.html?panel=1`.
+  - Right-click menu "Save to Postshelf" on any http(s) page, for links, selected text and pages. `capture.js` picks the URL in this order: link URL, then the selection if it's a URL, then the page URL. It opens the **side panel** (`chrome.sidePanel.open`, called synchronously inside the click handler) at `popup.html?panel=1`.
   - Handover: the clicked URL goes through `chrome.storage.session`; the panel takes it once on load, or on change if it's already open.
   - Panel flow: URL step (editable) → Continue → the same lookup, duplicate and save views as the popup.
   - If the side panel can't open, the extension falls back to a popup window. (D-021)
@@ -136,3 +136,24 @@ popup / context menu ──Bearer psk_…──▶ /api/v1/* (Next.js route, pub
   - `POST /api/v1/posts` saves (201), or returns the existing post (200, `duplicate: true`).
   - Errors map to 400/401/429.
 - **Tokens:** hashed with SHA-256, shown once, and listed/revoked in Settings → Browser extension. A revoked token gets a 401 response, and the popup then shows Connect again.
+
+## Saving links (any website) and short-link resolution (D-022, D-023)
+
+```
+input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server)
+               ├─ http/https only, no credentials, no local/private hosts
+               ├─ redirect wrappers unwrapped offline (linkedin.com/redir, google.com/url, l.facebook.com)
+               ├─ LinkedIn → parseLinkedInUrl (URN key; non-post LinkedIn pages refused)
+               ├─ other sites → known tracking params removed; key = host(no www)+path+sorted query
+               └─ short-link host? ─▶ resolveShortLink (server/url-resolver.ts)
+                                        each hop: DNS → every address must be public → connect to that
+                                        address only → GET, read status + Location, discard the body
+                                        stop when leaving shorteners (destination not requested; never LinkedIn)
+                                        ≤5 redirects, 4 s per hop, 8 s total, loop detection
+            ─▶ intakeLink (server/link-intake.ts): final URL, original short link, resolution status,
+               title suggestion; resolution failure → save the short link with a warning
+```
+
+- Used by: `/api/v1/posts/lookup` and `/api/v1/posts` (extension), and `checkPostUrl` / `createPost` / `updatePost` (web form).
+- Rate limit: 30 resolutions per minute per user. `consume_rate_limit` covers web sessions; `api_consume_rate_limit` covers API tokens.
+- `saved_posts.url` accepts any http(s) URL (DB check). `original_url` keeps the short link. `search_text` includes the URL, so you can search by site.

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_URL_LENGTH } from "./linkedin-url";
+import { MAX_URL_LENGTH } from "./save-url";
 
 export const COLORS = ["slate", "red", "orange", "amber", "green", "teal", "blue", "indigo", "violet", "pink"] as const;
 export type ColorName = (typeof COLORS)[number];
@@ -17,7 +17,9 @@ const optionalText = (max: number) =>
 const uuid = z.uuid("Invalid id.");
 
 export const postInputSchema = z.object({
-  url: z.string().trim().min(1, "Paste a LinkedIn post URL.").max(MAX_URL_LENGTH),
+  url: z.string().trim().min(1, "Paste a link.").max(MAX_URL_LENGTH),
+  /** The short link `url` was resolved from, when known. */
+  originalUrl: z.string().trim().max(MAX_URL_LENGTH).nullable().optional().transform((v) => v || null),
   title: z.string().trim().min(1, "Add a title.").max(200, "Title must be 200 characters or fewer."),
   description: optionalText(2000),
   notes: optionalText(10000),

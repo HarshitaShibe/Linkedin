@@ -8,8 +8,8 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHint, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { TagPicker } from "./tag-picker";
-import { checkPostUrl, createPost, updatePost, type DuplicateInfo } from "@/server/actions/posts";
-import { authorHandleFromUrl, parseLinkedInUrl, suggestTitleFromUrl } from "@/lib/linkedin-url";
+import { checkPostUrl, createPost, updatePost, type DuplicateInfo, type UrlCheck } from "@/server/actions/posts";
+import { parseSaveUrl, suggestAuthor, suggestTitle } from "@/lib/save-url";
 import type { PostWithRelations, Tag } from "@/server/queries";
 import type { CollectionOption } from "./library-context";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ type UrlStatus =
   | { state: "checking" }
   | { state: "invalid"; message: string }
   | { state: "duplicate"; dup: DuplicateInfo }
-  | { state: "ok" };
+  | { state: "ok"; check: UrlCheck };
 
 interface Props {
   open: boolean;
@@ -56,7 +56,7 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
 
   // Synchronous validation is derived during render; only the duplicate lookup is async.
   const trimmedUrl = url.trim();
-  const localParse = useMemo(() => (trimmedUrl ? parseLinkedInUrl(trimmedUrl) : null), [trimmedUrl]);
+  const localParse = useMemo(() => (trimmedUrl ? parseSaveUrl(trimmedUrl) : null), [trimmedUrl]);
   const urlStatus: UrlStatus = !localParse
     ? { state: "idle" }
     : !localParse.ok
@@ -76,25 +76,29 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
         ? { state: "invalid", message: res.error }
         : res.data.duplicate
           ? { state: "duplicate", dup: res.data.duplicate }
-          : { state: "ok" };
+          : { state: "ok", check: res.data };
       setRemote({ url: value, status });
+      // A resolved short link has a better title suggestion than the short link itself.
+      if (res.ok && !titleTouched && res.data.resolution.status === "resolved" && res.data.suggestedTitle) {
+        setTitle(res.data.suggestedTitle);
+      }
     }, 300);
     return () => clearTimeout(t);
-  }, [trimmedUrl, localParse, open, post?.id]);
+  }, [trimmedUrl, localParse, open, post?.id, titleTouched]);
 
   function onUrlChange(value: string) {
     setUrl(value);
     if (titleTouched) return;
-    const parsed = parseLinkedInUrl(value);
+    const parsed = parseSaveUrl(value);
     if (parsed.ok) {
-      const suggestion = suggestTitleFromUrl(parsed.value.url);
+      const suggestion = suggestTitle(parsed.value);
       if (suggestion) setTitle(suggestion);
     }
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = parseLinkedInUrl(url);
+    const parsed = parseSaveUrl(url);
     const errs: Record<string, string> = {};
     if (!parsed.ok) errs.url = parsed.error;
     if (!title.trim()) errs.title = "Add a title.";
@@ -103,9 +107,11 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
       return;
     }
     setFieldErrors({});
-    const handle = parsed.ok ? authorHandleFromUrl(parsed.value.url) : null;
+    const handle = parsed.ok ? suggestAuthor(parsed.value) : null;
     const input = {
       url,
+      // Editing without changing the link keeps the short link it was saved from.
+      originalUrl: post && url.trim() === post.url ? post.original_url : null,
       title,
       description,
       notes,
@@ -133,20 +139,20 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
     <Dialog
       open={open}
       onClose={onClose}
-      title={isEdit ? "Edit post" : "Save a LinkedIn post"}
-      description={isEdit ? undefined : "Only the link and your own notes are stored — never the post's content."}
+      title={isEdit ? "Edit post" : "Save a post or link"}
+      description={isEdit ? undefined : "Only the link and your own notes are stored — never the page's content."}
       className="max-w-xl"
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
         <div>
-          <Label htmlFor="post-url">Post URL</Label>
+          <Label htmlFor="post-url">Link</Label>
           <div className="relative">
             <Input
               id="post-url"
               type="url"
               inputMode="url"
               autoFocus={!isEdit}
-              placeholder="https://www.linkedin.com/posts/…"
+              placeholder="https://www.linkedin.com/posts/… or any link"
               value={url}
               onChange={(e) => onUrlChange(e.target.value)}
               aria-invalid={Boolean(fieldErrors.url) || urlStatus.state === "invalid"}
@@ -171,7 +177,19 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
               </p>
             )}
             {urlStatus.state !== "invalid" && urlStatus.state !== "duplicate" && <FieldError>{fieldErrors.url}</FieldError>}
-            {urlStatus.state === "idle" && !fieldErrors.url && <FieldHint>On LinkedIn: ••• on a post → Copy link to post.</FieldHint>}
+            {urlStatus.state === "ok" && urlStatus.check.resolution.status === "resolved" && (
+              <FieldHint>
+                Short link → <span className="break-all font-mono text-[12px]">{urlStatus.check.url}</span>
+              </FieldHint>
+            )}
+            {urlStatus.state === "ok" && urlStatus.check.resolution.status === "failed" && (
+              <p className="mt-1.5 text-[13px] text-warning">
+                Couldn&apos;t check where this short link leads. {urlStatus.check.resolution.message} You can still save the short link.
+              </p>
+            )}
+            {urlStatus.state === "idle" && !fieldErrors.url && (
+              <FieldHint>A LinkedIn post (••• → Copy link to post) or any web link. Short links like bit.ly are followed for you.</FieldHint>
+            )}
           </div>
         </div>
 

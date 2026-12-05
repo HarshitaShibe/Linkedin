@@ -23,6 +23,7 @@ import { useLibrary } from "./library-context";
 import { ColorDot, TagChip } from "@/components/ui/misc";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn, timeAgo } from "@/lib/utils";
+import { linkInfo } from "@/lib/save-url";
 
 export function usePostActions(post: PostWithRelations) {
   const [pending, startTransition] = useTransition();
@@ -88,6 +89,7 @@ export function PostCard({
 }) {
   const actions = usePostActions(post);
   const { openEditPost } = useLibrary();
+  const link = linkInfo(post.url);
 
   return (
     <article
@@ -106,13 +108,19 @@ export function PostCard({
               </Link>
             )}
             {showCollection && post.collection && <span aria-hidden>·</span>}
-            <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString()}>
+            <time dateTime={post.created_at} title={new Date(post.created_at).toLocaleString()} suppressHydrationWarning>
               {timeAgo(post.created_at)}
             </time>
             {post.author_name && (
               <>
                 <span aria-hidden>·</span>
                 <span className="truncate">{post.author_name}</span>
+              </>
+            )}
+            {!link.isLinkedIn && link.host && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="truncate">{link.host}</span>
               </>
             )}
           </div>
@@ -165,7 +173,7 @@ export function PostCard({
           <IconButton label="Copy link" onClick={actions.copy}>
             <Copy className="h-3.5 w-3.5" />
           </IconButton>
-          <IconButton label="Open on LinkedIn" onClick={actions.open}>
+          <IconButton label={link.isLinkedIn ? "Open on LinkedIn" : `Open on ${link.host}`} onClick={actions.open}>
             <ExternalLink className="h-3.5 w-3.5" />
           </IconButton>
           <PostMenu post={post} actions={actions} onEdit={() => openEditPost(post)} />

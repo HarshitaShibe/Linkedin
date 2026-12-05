@@ -131,8 +131,37 @@ d("api tokens", () => {
   });
 
   it("database constraints still apply through the API", async () => {
-    const r = await anon.rpc("api_save_post", { p_token: aliceToken, p_url: "https://evil.com/x", p_canonical_key: "k-evil", p_title: "x" });
+    const r = await anon.rpc("api_save_post", { p_token: aliceToken, p_url: "javascript:alert(1)", p_canonical_key: "k-evil", p_title: "x" });
     expect(r.error?.code).toBe("23514");
+  });
+
+  it("saves links from any website, keeping the short link they came from", async () => {
+    const r = await anon.rpc("api_save_post", {
+      p_token: aliceToken,
+      p_url: "https://example.com/article",
+      p_original_url: "https://bit.ly/abc",
+      p_canonical_key: `link:example.com/article-${run}`,
+      p_title: "An article",
+    });
+    expect(r.error).toBeNull();
+    const id = (r.data as { id: string }).id;
+    const { data } = await alice.client.from("saved_posts").select("url,original_url,search_text").eq("id", id).single();
+    expect(data).toMatchObject({ url: "https://example.com/article", original_url: "https://bit.ly/abc" });
+    expect(data!.search_text).toContain("example.com"); // searchable by site
+    // original_url equal to url is not stored twice.
+    const same = await anon.rpc("api_save_post", { p_token: aliceToken, p_url: "https://example.com/b", p_original_url: "https://example.com/b", p_canonical_key: `link:b-${run}`, p_title: "B" });
+    const { data: b } = await alice.client.from("saved_posts").select("original_url").eq("id", (same.data as { id: string }).id).single();
+    expect(b!.original_url).toBeNull();
+  });
+
+  it("rate-limits link resolution per token owner", async () => {
+    const action = `api.test.${run.replace(/[^a-z]/g, "")}`;
+    const call = () => anon.rpc("api_consume_rate_limit", { p_token: aliceToken, p_action: action, p_limit: 2, p_window_seconds: 60 });
+    expect((await call()).data).toBe(true);
+    expect((await call()).data).toBe(true);
+    expect((await call()).data).toBe(false);
+    expect((await anon.rpc("api_consume_rate_limit", { p_token: "psk_" + "0".repeat(48), p_action: "api.x", p_limit: 1, p_window_seconds: 1 })).error?.code).toBe("28000");
+    expect((await anon.rpc("api_consume_rate_limit", { p_token: aliceToken, p_action: "post.create", p_limit: 1, p_window_seconds: 1 })).error?.code).toBe("22023");
   });
 
   it("internal helpers are not callable by clients", async () => {

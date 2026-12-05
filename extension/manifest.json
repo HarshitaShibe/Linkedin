@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Postshelf — Save LinkedIn posts",
+  "name": "Postshelf — Save posts and links",
   "short_name": "Postshelf",
   "version": "0.1.0",
-  "description": "Save the LinkedIn post you're viewing to your Postshelf library with a title, notes, tags and collection. Stores the link only.",
+  "description": "Right-click any link to save it to your Postshelf library with a title, notes, tags and collection. Built for LinkedIn posts. Stores the link only.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnBqYrx9HQUIJf0UaJkxamN2hMgk5Nn5pRhGcUdCB2m6KoyVSqBs8Oq3EwUCr6or/HzFBhWDsLhtwYiwfEsnNYO9Ogt5XsvNvSakUH8sFnY7gngIOxnpdKjsY96ySQnwS1qjAyvN/sYP3/8+fFa4mSXKWCBypgYtx2we4/zDanVMh/aB6zfrtp8aOrDLuC5ekDBLUcI9JWg+9pzd69psQjcBT7nxVaNjnDFSvBhKNgzmdwqneU7dIjdVfw1CX0sZQudlE0eWcJZ3xg+11bdLLMUpvuWLdtWWa9llwy89DZKti/KNY8wndwbBTrKoflEweAO/fb9IF2d0dY4/RPhvnfwIDAQAB",
   "minimum_chrome_version": "116",
   "action": {

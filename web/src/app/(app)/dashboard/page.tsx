@@ -44,7 +44,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               {label}
               <Icon className="h-4 w-4 text-faint transition-colors group-hover:text-fg" aria-hidden />
             </div>
-            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">{value.toLocaleString()}</p>
+            <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">{value.toLocaleString("en-US")}</p>
           </Link>
         ))}
       </section>

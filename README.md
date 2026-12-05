@@ -28,7 +28,8 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 - **Dashboard:** totals, quick actions, recently saved, favorites, recent collections.
 - **Your data:** export everything as CSV or JSON, or delete your account and all its data from Settings.
 - **Browser extension (Chrome/Edge, MV3):**
-  - Save the post you're viewing with a title, collection, tags and notes, from the toolbar button, Alt+Shift+S or the right-click menu.
+  - Right-click any link, selected URL or page → **Save to Postshelf**. The side panel opens with the link filled in → Continue → collection, tags, notes → Save. The toolbar button and Alt+Shift+S also work.
+- **Any website:** LinkedIn posts get special handling, but any web link can be saved. Short links (bit.ly, lnkd.in, t.co…) are resolved safely on the server, with the original kept, and tracking parameters are removed.
   - Duplicates are recognised.
   - It connects with one click through a revocable token and stores the link only. See [extension/README.md](extension/README.md).
 - **Security:** RLS everywhere, no service-role key at runtime, nonce-based Content-Security-Policy, rate limiting, hashed API tokens.

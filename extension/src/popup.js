@@ -61,6 +61,18 @@ function showForm(session, library, lookup) {
     const form = n.querySelector("form");
     slot(n, "url").textContent = lookup.url;
     slot(n, "url").title = lookup.url;
+    const note = slot(n, "resolution");
+    if (lookup.resolution?.status === "resolved") {
+      note.textContent = `Short link ${lookup.resolution.from} leads here.`;
+      note.hidden = false;
+    } else if (lookup.resolution?.status === "failed") {
+      note.textContent = `Couldn't check where this short link leads. ${lookup.resolution.message} You can still save the short link.`;
+      note.classList.add("warn");
+      note.hidden = false;
+    } else if (lookup.removedParams?.length) {
+      note.textContent = `Removed tracking: ${lookup.removedParams.join(", ")}`;
+      note.hidden = false;
+    }
     form.title.value = lookup.suggestedTitle ?? "";
     for (const c of library.collections) {
       const opt = document.createElement("option");
@@ -99,7 +111,7 @@ function showForm(session, library, lookup) {
       try {
         const { body } = await api(session, "/posts", {
           method: "POST",
-          body: JSON.stringify({ url: lookup.url, title, notes: form.notes.value, collectionId: form.collection.value || null, tags }),
+          body: JSON.stringify({ url: lookup.url, originalUrl: lookup.originalUrl ?? null, title, notes: form.notes.value, collectionId: form.collection.value || null, tags }),
         });
         await chrome.storage.local.set({ lastCollectionId: form.collection.value || null });
         render("tpl-saved", (s) => {
@@ -121,8 +133,8 @@ function showForm(session, library, lookup) {
 function showUrlStep(session, url) {
   render("tpl-url", (n) => {
     slot(n, "hint").textContent = url
-      ? "Detected from the link you right-clicked. Check it, then continue."
-      : "On LinkedIn, right-click a post's link (for example its timestamp) and choose Save to Postshelf. Or paste a post link here.";
+      ? "Captured from your right-click. Check it, then continue."
+      : "Right-click any link or page and choose Save to Postshelf, or paste a link here.";
     const input = n.querySelector("#post-url");
     const button = n.querySelector('[data-action="continue"]');
     input.value = url ?? "";
@@ -158,7 +170,7 @@ async function start(session, url) {
     lib.target = "_blank";
     lib.hidden = false;
 
-    if (!lookup.valid) return showNotPost(session, url ? lookup.message : "Open a LinkedIn post, or paste its link below.");
+    if (!lookup.valid) return showNotPost(session, url ? lookup.message : "Open a page, or paste a link below.");
     if (lookup.duplicate) {
       return render("tpl-duplicate", (n) => {
         slot(n, "title").textContent = lookup.duplicate.title;

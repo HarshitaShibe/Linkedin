@@ -34,8 +34,8 @@ export default async function SettingsPage() {
         </Section>
         <Section title="Privacy" description="What we store.">
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-            <li>Only the LinkedIn post link and the titles, notes, tags and collections you write.</li>
-            <li>We never read, copy or scrape the content of LinkedIn posts, and never touch your LinkedIn account.</li>
+            <li>Only the links you save and the titles, notes, tags and collections you write.</li>
+            <li>We never read, copy or scrape the content of LinkedIn posts or other pages, and never touch your LinkedIn account. Short links (bit.ly, lnkd.in…) are followed on our server only to find where they lead; the pages themselves are never downloaded.</li>
             <li>Your library is private to your account, enforced at the database level.</li>
           </ul>
         </Section>

@@ -12,7 +12,7 @@ export function DashboardQuickActions() {
   const { openNewPost } = useLibrary();
   const [newCollection, setNewCollection] = useState(false);
   const actions = [
-    { label: "Save a post", hint: "Paste a LinkedIn link", icon: Plus, kbd: "N", onClick: () => openNewPost() },
+    { label: "Save a post", hint: "Paste a LinkedIn or web link", icon: Plus, kbd: "N", onClick: () => openNewPost() },
     { label: "New collection", hint: "Group related posts", icon: FolderPlus, onClick: () => setNewCollection(true) },
     { label: "Search library", hint: "Titles, notes, authors", icon: Search, kbd: "/", onClick: () => document.getElementById("global-search")?.focus() },
   ];

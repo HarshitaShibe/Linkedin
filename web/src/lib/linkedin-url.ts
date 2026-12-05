@@ -37,7 +37,7 @@ function normalizeUrnType(t: string): UrnType {
   return lower as "activity" | "share";
 }
 
-function isLinkedInHost(host: string): boolean {
+export function isLinkedInHost(host: string): boolean {
   return ALLOWED_HOSTS.has(host) || COUNTRY_HOST.test(host);
 }
 

@@ -12,13 +12,19 @@ It stores **the link only**. It never reads the page, your LinkedIn cookies or y
 
 ## Use it
 
-- **Right-click a post link → Save to Postshelf** (in the feed, right-click the post's timestamp, e.g. "2h", or any link to a post).
-  - Postshelf opens in Chrome's **side panel** with that exact link filled in. Check it or edit it, then click **Continue**.
-  - Next comes the save form: title, collection, tags and notes, then **Save post**, then the saved confirmation.
-  - Only the link you right-clicked is used. If you right-click another post while the panel is open, the panel switches to that one.
-  - You can also open the panel with no link and paste one.
-  - On a post's own page, right-clicking the page offers *Save this post to Postshelf*.
-- **Toolbar button / Alt+Shift+S** on a LinkedIn post: the popup shows the post URL with a suggested title, plus a collection picker, tags (comma separated, with autocomplete from your tags), notes and **Save post** (Ctrl+Enter also saves).
+- **Right-click → Save to Postshelf, on any website.**
+  - On a **link**: saves that link. On LinkedIn, right-click a post's timestamp (e.g. "2h") to get the post's own link.
+  - On **selected text** that is a URL (e.g. `bit.ly/abc` written in a post): saves that URL.
+  - Anywhere else on the **page**: saves the page's URL.
+  - Postshelf opens in Chrome's **side panel** with the link filled in. Check it or edit it, then click **Continue**.
+  - The web app then checks the link:
+    - Short links (bit.ly, lnkd.in, t.co…) are resolved to their destination, which is shown as "Short link … leads here".
+    - Tracking parameters (utm_…, fbclid…) are removed and listed.
+    - Unsupported links get an explanation: non-web links, local or private addresses, and LinkedIn pages that aren't posts.
+  - Next comes the save form (title, collection, tags, notes) → **Save post** → saved confirmation.
+  - If a short link can't be resolved, the panel says why, and you can still save the short link.
+  - Only the URL you chose is used. If you right-click something else while the panel is open, it switches to that.
+- **Toolbar button / Alt+Shift+S** on any page: the popup shows the page URL with a suggested title, plus a collection picker, tags (comma separated, with autocomplete from your tags), notes and **Save post** (Ctrl+Enter also saves).
 - **Already saved?** The popup recognises the same post across URL forms (`/posts/…-activity-<id>`, `/feed/update/urn:li:activity:<id>`, and others) and shows "Already saved" with a link to it.
 - **Not a post** (a profile page, for example): the popup says so and lets you paste a post URL by hand.
 - **Disconnect** in the popup footer forgets the token. Revoking the token in the web app (Settings → Browser extension) also disconnects the extension the next time it makes a request.
@@ -36,7 +42,7 @@ It stores **the link only**. It never reads the page, your LinkedIn cookies or y
 |---|---|
 | `activeTab` | Read the **URL** of the current tab, only when you click the button or use the shortcut. |
 | `storage` | Keep the token and your last-used collection. |
-| `contextMenus` | The "Save to Postshelf" item, shown only on LinkedIn post/article links, and "Save this post to Postshelf" on post pages. |
+| `contextMenus` | The "Save to Postshelf" right-click item (links, selected text, pages; http/https pages only). |
 | `sidePanel` | Show the save flow in Chrome's side panel after a right-click. |
 | `host_permissions: http://localhost/*` | Call the web app's API. Replace it with your production origin. |
 

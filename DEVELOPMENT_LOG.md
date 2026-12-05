@@ -69,3 +69,13 @@ See PROJECT_STATUS.md › Prioritised task list.
 - Context menu "Save to Postshelf" on post/article links only. It opens the side panel with that exact URL; the flow is URL step → Continue → existing organise/save form.
 - The toolbar popup is unchanged. Extension E2E extended (side panel handover, edit, save, library sync); all 9 E2E pass.
 - Also: `web/.env.local` had been overwritten with the example placeholders, so I restored the local publishable key.
+
+### Session 2, later: right-click on any website, short-link resolution
+- Fixed a hydration error on the dashboard. The server formats dates and numbers in en-IN and the browser in en-US: the `<time>` element now uses `suppressHydrationWarning`, and counts use a fixed `en-US` format.
+- Universal right-click menu (link, selected URL, page), on every http(s) site (D-021).
+- Any http(s) link can be saved (D-022). Migration `20261207000001`: relaxed URL check, `original_url`, URL in search text, `api_save_post(p_original_url)`, `api_consume_rate_limit`.
+- Server-side short-link resolver with SSRF protection (D-023). Tracking parameters removed from a known list; redirect wrappers unwrapped offline.
+- Web form, post card and detail page, and extension panel show the destination of a resolved short link, the site, and warnings.
+- Your screenshots showed the old extension (popup window, "Not a LinkedIn post"), so the extension needs a reload in `chrome://extensions`.
+- Tests: 67 unit, 31 integration, 10 E2E passing.
+- A leftover `next start` from an earlier session was serving old code on :3100; I stopped it (after checking that it was node).

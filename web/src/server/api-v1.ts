@@ -41,3 +41,19 @@ export function fromDbError(error: PostgrestError, where: string) {
   logger.error(`api_v1.${where}_failed`, error);
   return json({ error: "server_error", message: "Something went wrong." }, 500);
 }
+
+/**
+ * Rate-limit gate for expensive work done for a token (link resolution).
+ * Unknown/revoked tokens and errors return false, so no network work is done for them.
+ */
+export function tokenRateGate(token: string, action: `api.${string}`, limit: number, windowSeconds: number) {
+  return async () => {
+    const { data, error } = await apiClient().rpc("api_consume_rate_limit", {
+      p_token: token,
+      p_action: action,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    });
+    return !error && data === true;
+  };
+}

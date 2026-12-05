@@ -67,3 +67,24 @@ You asked for a Save button inside each LinkedIn post, then chose a right-click 
 - "Save to Postshelf" appears only on post/article links (`targetUrlPatterns`) and uses exactly the link that was right-clicked, so two posts on screen can't be mixed up.
 - It opens Chrome's side panel (`sidePanel` permission, Chrome 114+; the manifest already requires 116), handing the URL over through `chrome.storage.session`.
 - Toolbar popup behaviour is unchanged.
+
+### D-022: Save links from any website (amends D-002)
+You asked for right-click saving from any website, "not just LinkedIn". Postshelf now saves any http(s) link:
+- LinkedIn posts keep their special handling (URN duplicate key, title from the slug). LinkedIn pages that aren't posts are still refused.
+- The DB check changed from "linkedin.com only" to "http(s), no whitespace, no credentials".
+- The rest of D-002 stands: only links and the user's own metadata are stored, and page content is never fetched. Titles come from the URL path, not the page.
+- Tracking parameters are removed only from a known list (utm_*, fbclid, gclid…, plus per-site share trackers like YouTube `si`), so links keep working.
+- The right-click menu (D-021) now appears on every http(s) page, for links, selected text and the page itself.
+
+### D-023: Server-side short-link resolution with SSRF protection
+Short links (bit.ly, lnkd.in, t.co, …; list in `SHORTENER_HOSTS`) are followed on the server so the real destination is shown, saved and used for duplicate detection. The short link is kept in `original_url`.
+- **Security:**
+  - http/https only and ports 80/443 only.
+  - Every hop's DNS answers must all be public: loopback, RFC 1918, link-local and cloud metadata, CGNAT, multicast, reserved, NAT64/6to4 and ULA are all refused.
+  - The connection is pinned to the checked IP.
+  - At most 5 redirects, 4 s per hop, 8 s in total, with loop detection.
+  - The body is never read, and no cookies are sent.
+- **Only shortener hosts are requested.** The destination itself is not requested, so LinkedIn is never contacted, paywalls and logins aren't touched, and a site isn't hit just because a link was saved.
+  - Downside: a dead *destination* isn't detected, only a dead short link.
+- **If resolution fails** (timeout, 404, blocked, loop, interstitial page), the short link can still be saved, and the reason is shown.
+- Rate limit: 30 resolutions per minute per user.

@@ -62,7 +62,7 @@ export function ConnectExtension({ extensionId, requestedId, apiBase }: { extens
   if (state === "done") {
     return (
       <Card icon={<CheckCircle2 className="h-5 w-5 text-success" />} title="Extension connected">
-        <p className="text-sm text-muted">You can close this tab. Click the extension on any LinkedIn post to save it.</p>
+        <p className="text-sm text-muted">You can close this tab. Right-click any link → Save to Postshelf, or click the extension on a LinkedIn post.</p>
         <p className="mt-3 text-xs text-faint">Revoke access any time in Settings → Browser extension.</p>
       </Card>
     );

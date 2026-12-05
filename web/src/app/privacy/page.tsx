@@ -11,8 +11,8 @@ export default function PrivacyPage() {
       <h1 className="mt-10 text-3xl font-semibold tracking-tight">Privacy</h1>
       <p className="mt-2 text-sm text-faint">Draft — to be reviewed before public launch.</p>
       <div className="mt-8 space-y-5 text-[15px] leading-relaxed text-muted">
-        <p>{APP_NAME} stores only what you give it: your account email and name, the links to LinkedIn posts you save, and the titles, descriptions, notes, tags and collections you create.</p>
-        <p>We do not fetch, scrape, or store the content of LinkedIn posts. We never ask for your LinkedIn password, never read LinkedIn cookies, and do not use LinkedIn&apos;s private APIs.</p>
+        <p>{APP_NAME} stores only what you give it: your account email and name, the links you save (LinkedIn posts or other web pages), the short link a link was saved from, and the titles, descriptions, notes, tags and collections you create.</p>
+        <p>We do not fetch, scrape, or store the content of LinkedIn posts or other pages. When you save a short link (bit.ly, lnkd.in and similar), our server asks the link service where it redirects to and reads only that redirect; the destination page is not requested. We never ask for your LinkedIn password, never read LinkedIn cookies, and do not use LinkedIn&apos;s private APIs.</p>
         <p>Your library is private to your account. Access is enforced by row-level security in our database, not only by the app.</p>
         <p>You can delete any post, collection or tag at any time. Account deletion and data export are on the roadmap.</p>
         <p>{APP_NAME} is an independent product and is not affiliated with, endorsed by, or sponsored by LinkedIn Corporation.</p>

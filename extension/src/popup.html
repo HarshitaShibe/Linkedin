@@ -27,16 +27,16 @@
     <template id="tpl-connect">
       <section class="stack">
         <h1>Connect your library</h1>
-        <p class="muted">Sign in to Postshelf in your browser and connect this extension. It only saves links — it never reads LinkedIn pages.</p>
+        <p class="muted">Sign in to Postshelf in your browser and connect this extension. It only saves the links you choose — it never reads the pages you visit.</p>
         <button class="btn primary" data-action="connect" type="button">Connect extension</button>
       </section>
     </template>
 
     <template id="tpl-not-post">
       <section class="stack">
-        <h1>Not a LinkedIn post</h1>
+        <h1>Can't save this link</h1>
         <p class="muted" data-slot="reason"></p>
-        <label for="manual-url">Paste a post link</label>
+        <label for="manual-url">Paste another link</label>
         <input id="manual-url" type="url" placeholder="https://www.linkedin.com/posts/…" />
         <button class="btn primary" data-action="check" type="button">Continue</button>
       </section>
@@ -44,11 +44,11 @@
 
     <template id="tpl-url">
       <section class="stack">
-        <h1>Save a LinkedIn post</h1>
+        <h1>Save a link</h1>
         <p class="muted" data-slot="hint"></p>
         <div>
-          <label for="post-url">Post link</label>
-          <input id="post-url" type="url" placeholder="https://www.linkedin.com/posts/…" autocomplete="off" />
+          <label for="post-url">Link</label>
+          <input id="post-url" type="url" placeholder="https://…" autocomplete="off" />
         </div>
         <button class="btn primary" data-action="continue" type="button">Continue</button>
       </section>
@@ -57,7 +57,7 @@
     <template id="tpl-duplicate">
       <section class="stack">
         <h1>Already saved</h1>
-        <p class="muted">This post is in your library as <strong data-slot="title"></strong>.</p>
+        <p class="muted">This link is in your library as <strong data-slot="title"></strong>.</p>
         <a class="btn" data-slot="link" target="_blank" rel="noopener">Open in library ↗</a>
       </section>
     </template>
@@ -65,6 +65,7 @@
     <template id="tpl-form">
       <form class="stack" novalidate>
         <p class="url mono ellipsis" data-slot="url"></p>
+        <p class="note" data-slot="resolution" hidden></p>
         <div>
           <label for="title">Title</label>
           <input id="title" name="title" maxlength="200" required placeholder="What is this post about?" />

@@ -9,9 +9,11 @@ import { useLibrary } from "./library-context";
 import { Button } from "@/components/ui/button";
 import { ColorDot, TagChip } from "@/components/ui/misc";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
+import { linkInfo } from "@/lib/save-url";
 
 export function PostDetail({ post }: { post: PostWithRelations }) {
   const actions = usePostActions(post);
+  const link = linkInfo(post.url);
   const { openEditPost } = useLibrary();
   const router = useRouter();
 
@@ -52,7 +54,7 @@ export function PostDetail({ post }: { post: PostWithRelations }) {
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <Button onClick={actions.open}>
-          <ExternalLink className="h-4 w-4" aria-hidden /> Open on LinkedIn
+          <ExternalLink className="h-4 w-4" aria-hidden /> {link.isLinkedIn ? "Open on LinkedIn" : `Open on ${link.host}`}
         </Button>
         <Button variant="outline" onClick={actions.copy}>
           <Copy className="h-4 w-4" aria-hidden /> Copy link
@@ -96,6 +98,14 @@ export function PostDetail({ post }: { post: PostWithRelations }) {
             <dd className="truncate font-mono text-xs leading-5">
               <a href={post.url} target="_blank" rel="noopener noreferrer" className="hover:underline">{post.url}</a>
             </dd>
+            {post.original_url && (
+              <>
+                <dt className="text-faint">Short link</dt>
+                <dd className="truncate font-mono text-xs leading-5" title="The short link this was saved from">
+                  {post.original_url}
+                </dd>
+              </>
+            )}
             <dt className="text-faint">Saved</dt>
             <dd>{formatDate(post.created_at)}</dd>
             {post.updated_at !== post.created_at && (

@@ -1,4 +1,5 @@
 import { ALLOWED_ORIGINS, TOKEN_RE } from "./config.js";
+import { urlFromClick } from "./capture.js";
 
 // The web app's /extension/connect page sends us a freshly created token.
 // Accept it only from an allowed origin, and bind it to that origin.
@@ -19,27 +20,21 @@ chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => 
   return true; // async response
 });
 
-// Right-click a LinkedIn post link (or a post page) → "Save to Postshelf".
-// Only the URL of the link that was right-clicked is used. The extension never
-// reads or changes LinkedIn's pages (no content scripts).
-const LINK_PATTERNS = ["posts/*", "feed/update/*", "embed/feed/update/*", "pulse/*", "newsletters/*", "events/*"]
-  .flatMap((p) => [`*://*.linkedin.com/${p}`, `*://linkedin.com/${p}`]);
-const PAGE_PATTERNS = ["posts/*", "feed/update/*", "pulse/*"]
-  .flatMap((p) => [`*://*.linkedin.com/${p}`, `*://linkedin.com/${p}`]);
+// Right-click → "Save to Postshelf", on any website:
+//   a link       → that link's URL (info.linkUrl)
+//   selected text → the selection, if it is a URL; otherwise the page URL
+//   the page      → the page URL
+// Only the chosen URL is used. The extension never reads or changes the pages
+// themselves (no content scripts); the URL is checked and resolved by the web app.
+const WEB_PAGES = ["http://*/*", "https://*/*"];
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
-      id: "save-link",
+      id: "save",
       title: "Save to Postshelf",
-      contexts: ["link"],
-      targetUrlPatterns: LINK_PATTERNS,
-    });
-    chrome.contextMenus.create({
-      id: "save-page",
-      title: "Save this post to Postshelf",
-      contexts: ["page"],
-      documentUrlPatterns: PAGE_PATTERNS,
+      contexts: ["link", "selection", "page"],
+      documentUrlPatterns: WEB_PAGES,
     });
   });
 });
@@ -48,7 +43,7 @@ chrome.runtime.onInstalled.addListener(() => {
 // (it needs the user gesture), so the URL is handed over via session storage
 // and the panel picks it up on load or, if it's already open, on change.
 function saveFromContextMenu(info, tab) {
-  const url = info.menuItemId === "save-link" ? info.linkUrl : info.pageUrl;
+  const url = urlFromClick(info);
   if (!url) return;
   chrome.storage.session.set({ pendingUrl: { url, at: Date.now() } });
   const fallback = () =>

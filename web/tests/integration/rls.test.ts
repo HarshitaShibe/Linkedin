@@ -171,9 +171,13 @@ d("row level security & data isolation", () => {
     expect(bobSame.error).toBeNull();
   });
 
-  it("rejects non-LinkedIn URLs and invalid values at the database level", async () => {
-    const bad = await alice.from("saved_posts").insert({ user_id: aliceId, url: "https://evil.com/x", canonical_key: "k-evil", title: "x" });
-    expect(bad.error?.code).toBe("23514");
+  it("rejects non-web URLs and invalid values at the database level", async () => {
+    for (const url of ["javascript:alert(1)", "ftp://example.com/x", "https://user:pw@example.com/", "https://exa mple.com/", "data:text/html,x"]) {
+      const bad = await alice.from("saved_posts").insert({ user_id: aliceId, url, canonical_key: `k-${url}`, title: "x" });
+      expect(bad.error?.code, url).toBe("23514");
+    }
+    const badOriginal = await alice.from("saved_posts").insert({ user_id: aliceId, url: "https://example.com/ok", original_url: "javascript:x", canonical_key: "k-orig", title: "x" });
+    expect(badOriginal.error?.code).toBe("23514");
     const empty = await alice.from("saved_posts").insert({ user_id: aliceId, url: URL_FOR(5), canonical_key: ACT(5), title: "   " });
     expect(empty.error?.code).toBe("23514");
     const color = await alice.from("tags").insert({ user_id: aliceId, name: "c", color: "chartreuse" });

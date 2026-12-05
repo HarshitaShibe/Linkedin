@@ -205,7 +205,7 @@ export function PostsEmptyState({ filtered, archived, collectionId }: { filtered
     <EmptyState
       icon={<Inbox className="h-5 w-5" />}
       title={collectionId ? "This collection is empty" : "Your library is empty"}
-      description="Copy a LinkedIn post's link (••• → Copy link to post) and save it here with your own notes and tags."
+      description="Save a LinkedIn post (••• → Copy link to post) or any web link here with your own notes and tags. With the browser extension, right-click any link → Save to Postshelf."
       action={
         <Button onClick={() => openNewPost({ collectionId: collectionId ?? null })}>
           <Plus className="h-4 w-4" /> Save your first post

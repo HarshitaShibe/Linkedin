@@ -85,22 +85,22 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
 
   // Non-post URLs are explained.
   await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("https://www.linkedin.com/in/someone/")}`);
-  await expect(popup.getByRole("heading", { name: "Not a LinkedIn post" })).toBeVisible();
+  await expect(popup.getByRole("heading", { name: "Can't save this link" })).toBeVisible();
 
   // Side panel (what the "Save to Postshelf" context menu opens). The API exists in this browser.
   expect(await sw.evaluate(() => typeof chrome.sidePanel?.open)).toBe("function");
   expect(await sw.evaluate(() => chrome.sidePanel.getOptions({}))).toMatchObject({ path: "src/popup.html?panel=1", enabled: true });
   const panelUrl = `chrome-extension://${EXTENSION_ID}/src/popup.html?panel=1`;
   await popup.goto(panelUrl);
-  await expect(popup.getByRole("heading", { name: "Save a LinkedIn post" })).toBeVisible();
-  await expect(popup.getByLabel("Post link")).toHaveValue("");
+  await expect(popup.getByRole("heading", { name: "Save a link" })).toBeVisible();
+  await expect(popup.getByLabel("Link", { exact: true })).toHaveValue("");
   await expect(popup.getByRole("button", { name: "Continue" })).toBeDisabled();
 
   // Right-clicking a post while the panel is open hands its URL over (as the background worker does).
   const panelPost = "https://www.linkedin.com/feed/update/urn:li:activity:7555555555555555555/";
   await sw.evaluate((url) => chrome.storage.session.set({ pendingUrl: { url, at: Date.now() } }), panelPost);
-  await expect(popup.getByLabel("Post link")).toHaveValue(panelPost);
-  await expect(popup.getByText("Detected from the link you right-clicked")).toBeVisible();
+  await expect(popup.getByLabel("Link", { exact: true })).toHaveValue(panelPost);
+  await expect(popup.getByText("Captured from your right-click")).toBeVisible();
   // The handed-over URL is consumed, so it can't leak into a later save.
   expect(await sw.evaluate(() => chrome.storage.session.get("pendingUrl"))).toEqual({});
 
@@ -109,8 +109,8 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await popup.goto("about:blank"); // panel closed
   await sw.evaluate((url) => chrome.storage.session.set({ pendingUrl: { url, at: Date.now() } }), otherPost);
   await popup.goto(panelUrl);
-  await expect(popup.getByLabel("Post link")).toHaveValue(otherPost);
-  await popup.getByLabel("Post link").fill(panelPost); // editable before continuing
+  await expect(popup.getByLabel("Link", { exact: true })).toHaveValue(otherPost);
+  await popup.getByLabel("Link", { exact: true }).fill(panelPost); // editable before continuing
   await popup.getByRole("button", { name: "Continue" }).click();
   await expect(popup.getByLabel("Title")).toBeVisible();
   await expect(popup.getByText(panelPost)).toBeVisible();
@@ -121,11 +121,27 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await popup.getByRole("button", { name: "Save post" }).click();
   await expect(popup.getByRole("heading", { name: "Saved to your library" })).toBeVisible();
 
+  // Links from any website work too; tracking parameters are removed and shown.
+  await popup.goto(panelUrl);
+  await popup.getByLabel("Link", { exact: true }).fill("https://news.example.org/2026/12/ai-hiring-trends?utm_source=feed&id=4");
+  await popup.getByRole("button", { name: "Continue" }).click();
+  await expect(popup.getByText("https://news.example.org/2026/12/ai-hiring-trends?id=4")).toBeVisible();
+  await expect(popup.getByText("Removed tracking: utm_source")).toBeVisible();
+  await expect(popup.getByLabel("Title")).toHaveValue("Ai hiring trends");
+  await popup.getByRole("button", { name: "Save post" }).click();
+  await expect(popup.getByRole("heading", { name: "Saved to your library" })).toBeVisible();
+
+  // Local/private addresses are refused.
+  await popup.goto(panelUrl);
+  await popup.getByLabel("Link", { exact: true }).fill("http://169.254.169.254/latest/meta-data/");
+  await popup.getByRole("button", { name: "Continue" }).click();
+  await expect(popup.getByText("Links to local or private addresses can't be saved.")).toBeVisible();
+
   // An invalid pasted link is explained, with a way to fix it.
   await popup.goto(panelUrl);
-  await popup.getByLabel("Post link").fill("https://www.linkedin.com/in/someone/");
+  await popup.getByLabel("Link", { exact: true }).fill("https://www.linkedin.com/in/someone/");
   await popup.getByRole("button", { name: "Continue" }).click();
-  await expect(popup.getByRole("heading", { name: "Not a LinkedIn post" })).toBeVisible();
+  await expect(popup.getByRole("heading", { name: "Can't save this link" })).toBeVisible();
 
   // Both saves are in the web library with their tags and collection.
   await page.goto(`${baseURL}/posts`);
@@ -138,6 +154,7 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(panelCard).toBeVisible();
   await expect(panelCard.getByText("#panel")).toBeVisible();
   await expect(panelCard.getByText("From extension")).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "Ai hiring trends" }).getByText("news.example.org", { exact: true })).toBeVisible();
 
   // Revoke the token in Settings → the popup asks to reconnect.
   await page.goto(`${baseURL}/settings`);

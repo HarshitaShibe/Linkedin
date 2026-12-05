@@ -20,8 +20,8 @@ async function signUp(page: Page, name: string) {
 
 async function savePost(page: Page, url: string, opts: { title?: string; notes?: string; tag?: string; collection?: string } = {}) {
   await page.getByRole("button", { name: "Save post" }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Save a LinkedIn post" });
-  await dialog.getByLabel("Post URL").fill(url);
+  const dialog = page.getByRole("dialog", { name: "Save a post or link" });
+  await dialog.getByLabel("Link", { exact: true }).fill(url);
   await expect(dialog.locator("#post-url-status")).not.toContainText(/already|not a post|valid/i);
   if (opts.title) await dialog.getByLabel("Title").fill(opts.title);
   if (opts.collection) await dialog.getByLabel("Collection").selectOption({ label: opts.collection });
@@ -59,16 +59,18 @@ test("full library workflow", async ({ page }) => {
 
   // Invalid URL is rejected client-side.
   await page.getByRole("button", { name: "Save post" }).first().click();
-  let dialog = page.getByRole("dialog", { name: "Save a LinkedIn post" });
-  await dialog.getByLabel("Post URL").fill("https://example.com/whatever");
-  await expect(dialog.getByText("Only linkedin.com URLs can be saved.")).toBeVisible();
+  let dialog = page.getByRole("dialog", { name: "Save a post or link" });
+  await dialog.getByLabel("Link", { exact: true }).fill("javascript:alert(1)");
+  await expect(dialog.getByText("Only web links (http:// or https://) can be saved.")).toBeVisible();
+  await dialog.getByLabel("Link", { exact: true }).fill("http://192.168.1.1/admin");
+  await expect(dialog.getByText("Links to local or private addresses can't be saved.")).toBeVisible();
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
   // Save a post: title is suggested from the slug; a new tag is created inline.
   const shareUrl = "https://www.linkedin.com/posts/janedoe_pricing-lessons-from-year-one-activity-7234567890123456789-AbCd?utm_source=share";
   await page.getByRole("button", { name: "Save post" }).first().click();
-  dialog = page.getByRole("dialog", { name: "Save a LinkedIn post" });
-  await dialog.getByLabel("Post URL").fill(shareUrl);
+  dialog = page.getByRole("dialog", { name: "Save a post or link" });
+  await dialog.getByLabel("Link", { exact: true }).fill(shareUrl);
   await expect(dialog.getByLabel("Title")).toHaveValue("Pricing lessons from year one");
   await dialog.getByRole("combobox", { name: "Add tags" }).fill("pricing");
   await dialog.getByRole("combobox", { name: "Add tags" }).press("Enter");
@@ -80,8 +82,8 @@ test("full library workflow", async ({ page }) => {
 
   // Same post via a different URL form is detected as a duplicate.
   await page.getByRole("button", { name: "Save post" }).first().click();
-  dialog = page.getByRole("dialog", { name: "Save a LinkedIn post" });
-  await dialog.getByLabel("Post URL").fill("https://www.linkedin.com/feed/update/urn:li:activity:7234567890123456789/");
+  dialog = page.getByRole("dialog", { name: "Save a post or link" });
+  await dialog.getByLabel("Link", { exact: true }).fill("https://www.linkedin.com/feed/update/urn:li:activity:7234567890123456789/");
   await expect(dialog.getByText(/Already saved as/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Save post" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -181,4 +183,33 @@ test("full library workflow", async ({ page }) => {
   await expect(page.getByText("This page doesn't exist")).toBeVisible();
   await page.goto("/posts");
   await expect(page.getByText("Your library is empty")).toBeVisible();
+});
+
+test("save a link from any website: tracking removed, site shown, searchable", async ({ page }) => {
+  await signUp(page, "anylink");
+  await page.getByRole("button", { name: "Save post" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Save a post or link" });
+  await dialog.getByLabel("Link", { exact: true }).fill("https://www.example.com/blog/how-we-hire-engineers?utm_source=newsletter&ref=7");
+  await expect(dialog.getByLabel("Title")).toHaveValue("How we hire engineers");
+  await expect(dialog.locator("#post-url-status")).not.toContainText(/already|valid|private/i);
+  await dialog.getByRole("button", { name: "Save post" }).click();
+  await expect(page.getByText("Post saved")).toBeVisible();
+
+  await page.goto("/posts");
+  const card = page.getByRole("article").filter({ hasText: "How we hire engineers" });
+  await expect(card.getByText("example.com", { exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Open on example.com" })).toBeVisible();
+  await card.getByRole("link", { name: "How we hire engineers" }).click();
+  await expect(page.getByText("https://www.example.com/blog/how-we-hire-engineers?ref=7")).toBeVisible();
+
+  // Same page, different tracking/scheme → duplicate.
+  await page.getByRole("button", { name: "Save post" }).first().click();
+  const again = page.getByRole("dialog", { name: "Save a post or link" });
+  await again.getByLabel("Link", { exact: true }).fill("http://example.com/blog/how-we-hire-engineers/?ref=7&fbclid=x");
+  await expect(again.getByText(/Already saved as/)).toBeVisible();
+  await again.getByRole("button", { name: "Cancel" }).click();
+
+  // Searchable by site name.
+  await page.goto("/posts?q=example.com");
+  await expect(page.getByRole("article").filter({ hasText: "How we hire engineers" })).toBeVisible();
 });

@@ -18,7 +18,7 @@ export type CollectionWithCount = Tables<"collections"> & { post_count: number }
 export type TagWithCount = Tag & { post_count: number; created_at: string };
 
 const POST_SELECT =
-  "id,user_id,collection_id,url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,created_at,updated_at,search_text," +
+  "id,user_id,collection_id,url,original_url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,created_at,updated_at,search_text," +
   "collection:collections(id,name,color,icon)," +
   "post_tags(tag:tags(id,name,color))";
 
