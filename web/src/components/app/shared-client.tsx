@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
-import { leaveCollection, respondToInvite } from "@/server/actions/sharing";
-import { respondToWorkspaceInvite } from "@/server/actions/workspaces";
+import { leaveCollection, respondToInvite } from "@/lib/actions/sharing";
+import { respondToWorkspaceInvite } from "@/lib/actions/workspaces";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 

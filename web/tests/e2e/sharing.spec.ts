@@ -1,5 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+/** Optional fields in the Save form sit behind "More details". */
+async function openMoreDetails(dialog: import("@playwright/test").Locator) {
+  const more = dialog.getByRole("button", { name: /More details/ });
+  if (await more.isVisible()) await more.click();
+}
+
+
 /**
  * Sharing a collection: a public read-only link (opened signed out) and an
  * email invitation accepted by a second account.
@@ -26,6 +33,7 @@ async function savePost(page: Page, url: string, title: string, notes?: string) 
   await dialog.getByLabel("Link", { exact: true }).fill(url);
   await expect(dialog.locator("#post-url-status")).not.toContainText(/already|valid/i);
   await dialog.getByLabel("Title").fill(title);
+  if (notes) await openMoreDetails(dialog);
   if (notes) await dialog.getByLabel(/^Notes/).fill(notes);
   await dialog.getByRole("button", { name: "Save post" }).click();
   await expect(page.getByText("Post saved")).toBeVisible();
@@ -46,7 +54,7 @@ test("share a collection by link and by invitation", async ({ browser }) => {
   await savePost(page, `https://example.com/essay-${run}`, "A great essay", "my private thoughts");
 
   // Turn on the link.
-  await page.getByRole("button", { name: "Share" }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   const share = page.getByRole("dialog", { name: "Share “Reading list”" });
   await expect(share.getByText("Your private notes and archived posts are never shared.")).toBeVisible();
   await share.getByRole("switch", { name: "Share with anyone who has the link" }).click();
@@ -86,7 +94,7 @@ test("share a collection by link and by invitation", async ({ browser }) => {
 
   // The owner removes the viewer: access is gone.
   await page.reload();
-  await page.getByRole("button", { name: "Share" }).click();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   await page.getByRole("button", { name: `Remove ${viewer.email}` }).click();
   await expect(page.getByText("Access removed")).toBeVisible();
   await v.reload();

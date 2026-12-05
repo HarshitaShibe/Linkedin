@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, ArrowLeft, Copy, ExternalLink, Pencil, Star } from "lucide-react";
@@ -7,6 +8,10 @@ import type { PostWithRelations } from "@/server/queries";
 import { PostMenu, usePostActions } from "./post-card";
 import { useLibrary } from "./library-context";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/input";
+import { movePost } from "@/lib/actions/posts";
+import { toast } from "sonner";
+import { NotesEditor } from "./notes-editor";
 import { ColorDot, TagChip } from "@/components/ui/misc";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import { linkInfo } from "@/lib/save-url";
@@ -14,7 +19,7 @@ import { linkInfo } from "@/lib/save-url";
 export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; canEdit?: boolean }) {
   const actions = usePostActions(post);
   const link = linkInfo(post.url);
-  const { openEditPost } = useLibrary();
+  const { openEditPost, space } = useLibrary();
   const router = useRouter();
 
   return (
@@ -66,6 +71,7 @@ export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; 
             <Button variant="outline" onClick={() => openEditPost(post)}>
               <Pencil className="h-4 w-4" aria-hidden /> Edit
             </Button>
+            <CollectionPicker post={post} />
             <PostMenu post={post} actions={actions} onEdit={() => openEditPost(post)} onDeleted={() => router.push("/posts")} align="left" />
           </>
         )}
@@ -89,13 +95,23 @@ export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; 
           </section>
         )}
         <section>
-          <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">Notes</h2>
-          {post.notes ? (
-            <div className="whitespace-pre-wrap rounded-xl border border-border bg-surface p-4 text-[15px] leading-relaxed shadow-sm">{post.notes}</div>
+          {canEdit ? (
+            <>
+              <label htmlFor="detail-notes" className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-faint">
+                Notes
+                {space.id && <span className="font-normal normal-case tracking-normal"> · visible to everyone in {space.name}</span>}
+              </label>
+              <NotesEditor key={post.id} postId={post.id} initial={post.notes} />
+            </>
           ) : (
-            <button onClick={() => openEditPost(post)} className="w-full rounded-xl border border-dashed border-border-strong p-4 text-left text-sm text-muted hover:bg-surface">
-              No notes yet — add your takeaways.
-            </button>
+            <>
+              <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">Notes</h2>
+              {post.notes ? (
+                <div className="whitespace-pre-wrap rounded-xl border border-border bg-surface p-4 text-[15px] leading-relaxed shadow-sm">{post.notes}</div>
+              ) : (
+                <p className="text-sm text-muted">No notes.</p>
+              )}
+            </>
           )}
         </section>
         <section className="rounded-xl border border-border bg-surface-2/50 p-4 text-[13px]">
@@ -130,5 +146,39 @@ export function PostDetail({ post, canEdit = true }: { post: PostWithRelations; 
         </section>
       </div>
     </article>
+  );
+}
+
+/** Move the post between collections in place; the change applies at once and rolls back if it fails. */
+function CollectionPicker({ post }: { post: PostWithRelations }) {
+  const { collections } = useLibrary();
+  const [value, setValue] = useState(post.collection_id ?? "");
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function change(next: string) {
+    const before = value;
+    setValue(next);
+    startTransition(async () => {
+      const res = await movePost(post.id, next || null);
+      if (!res.ok) {
+        setValue(before);
+        return void toast.error(res.error);
+      }
+      const name = collections.find((c) => c.id === next)?.name;
+      toast.success(name ? `Moved to ${name}` : "Moved to Unsorted");
+      router.refresh();
+    });
+  }
+
+  return (
+    <Select aria-label="Collection" value={value} disabled={pending} onChange={(e) => change(e.target.value)} className="w-auto max-w-52">
+      <option value="">Unsorted</option>
+      {collections.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.name}
+        </option>
+      ))}
+    </Select>
   );
 }

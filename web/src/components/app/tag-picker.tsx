@@ -3,7 +3,7 @@
 import { useId, useMemo, useRef, useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
-import { createTag } from "@/server/actions/tags";
+import { createTag } from "@/lib/actions/tags";
 import type { Tag } from "@/server/queries";
 import { TagChip } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";

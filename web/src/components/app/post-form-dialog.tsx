@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHint, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { TagPicker } from "./tag-picker";
-import { checkPostUrl, createPost, updatePost, type DuplicateInfo, type UrlCheck } from "@/server/actions/posts";
+import { checkPostUrl, createPost, updatePost, type DuplicateInfo, type UrlCheck } from "@/lib/actions/posts";
 import { parseSaveUrl, suggestAuthor, suggestTitle } from "@/lib/save-url";
 import type { PostWithRelations, Tag } from "@/server/queries";
 import type { CollectionOption } from "./library-context";
@@ -46,6 +46,8 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
   const [tagIds, setTagIds] = useState<string[]>(post?.tags.map((t) => t.id) ?? []);
   const [createdTags, setCreatedTags] = useState<Tag[]>([]);
   const [isFavorite, setIsFavorite] = useState(post?.is_favorite ?? false);
+  // Optional fields stay tucked away for a quick save; open when there's something in them.
+  const [moreOpen, setMoreOpen] = useState(Boolean(post?.author_name || post?.description || post?.notes));
   const [remote, setRemote] = useState<{ url: string; status: UrlStatus } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
   const [pending, startTransition] = useTransition();
@@ -127,6 +129,7 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
       const res = post ? await updatePost({ ...input, id: post.id }) : await createPost(input);
       if (!res.ok) {
         setFieldErrors(res.fieldErrors ?? {});
+        if (res.fieldErrors?.description || res.fieldErrors?.notes || res.fieldErrors?.authorName) setMoreOpen(true);
         if (res.code === "duplicate" && res.meta?.postId) {
           setRemote({ url: url.trim(), status: { state: "duplicate", dup: { id: res.meta.postId, title: res.meta.title ?? "" } } });
         }
@@ -154,7 +157,7 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
               id="post-url"
               type="url"
               inputMode="url"
-              autoFocus={!isEdit}
+              data-autofocus={isEdit ? undefined : true}
               placeholder="https://www.linkedin.com/posts/… or any link"
               value={url}
               onChange={(e) => onUrlChange(e.target.value)}
@@ -212,24 +215,18 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
           <FieldError>{fieldErrors.title}</FieldError>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Label htmlFor="post-collection">Collection</Label>
-            <Select id="post-collection" value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
-              <option value="">Unsorted</option>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.icon ? `${c.icon} ` : ""}
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-            <FieldError>{fieldErrors.collectionId}</FieldError>
-          </div>
-          <div>
-            <Label htmlFor="post-author">Author <span className="font-normal text-faint">(optional)</span></Label>
-            <Input id="post-author" value={authorName} maxLength={120} onChange={(e) => setAuthorName(e.target.value)} placeholder="Who wrote it?" />
-          </div>
+        <div>
+          <Label htmlFor="post-collection">Collection</Label>
+          <Select id="post-collection" value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
+            <option value="">Unsorted</option>
+            {collections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.icon ? `${c.icon} ` : ""}
+                {c.name}
+              </option>
+            ))}
+          </Select>
+          <FieldError>{fieldErrors.collectionId}</FieldError>
         </div>
 
         <div>
@@ -243,18 +240,40 @@ export function PostFormDialog({ open, onClose, post, defaultCollectionId, defau
           <FieldError>{fieldErrors.tagIds}</FieldError>
         </div>
 
-        <div>
-          <Label htmlFor="post-description">Why it&apos;s worth keeping <span className="font-normal text-faint">(optional)</span></Label>
-          <Textarea id="post-description" value={description} maxLength={2000} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder="A one-line summary in your own words" />
-          <FieldError>{fieldErrors.description}</FieldError>
-        </div>
+        {!moreOpen && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-expanded={false}
+            aria-controls="post-more"
+            className="text-[13px] font-medium text-muted hover:text-fg"
+          >
+            + More details{" "}
+            <span className="font-normal text-faint">
+              {notesShared ? "(author, summary, notes, visible to everyone in this workspace)" : "(author, summary, notes)"}
+            </span>
+          </button>
+        )}
 
-        <div>
-          <Label htmlFor="post-notes">
-            Notes <span className="font-normal text-faint">{notesShared ? "(optional, visible to everyone in this workspace)" : "(optional)"}</span>
-          </Label>
-          <Textarea id="post-notes" value={notes} maxLength={10000} rows={4} onChange={(e) => setNotes(e.target.value)} placeholder="Takeaways, ideas, follow-ups…" />
-          <FieldError>{fieldErrors.notes}</FieldError>
+        <div id="post-more" hidden={!moreOpen} className="space-y-4">
+          <div>
+            <Label htmlFor="post-author">Author <span className="font-normal text-faint">(optional)</span></Label>
+            <Input id="post-author" value={authorName} maxLength={120} onChange={(e) => setAuthorName(e.target.value)} placeholder="Who wrote it?" />
+          </div>
+
+          <div>
+            <Label htmlFor="post-description">Why it&apos;s worth keeping <span className="font-normal text-faint">(optional)</span></Label>
+            <Textarea id="post-description" value={description} maxLength={2000} rows={2} onChange={(e) => setDescription(e.target.value)} placeholder="A one-line summary in your own words" />
+            <FieldError>{fieldErrors.description}</FieldError>
+          </div>
+
+          <div>
+            <Label htmlFor="post-notes">
+              Notes <span className="font-normal text-faint">{notesShared ? "(optional, visible to everyone in this workspace)" : "(optional)"}</span>
+            </Label>
+            <Textarea id="post-notes" value={notes} maxLength={10000} rows={4} onChange={(e) => setNotes(e.target.value)} placeholder="Takeaways, ideas, follow-ups…" />
+            <FieldError>{fieldErrors.notes}</FieldError>
+          </div>
         </div>
 
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">

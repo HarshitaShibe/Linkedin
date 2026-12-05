@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/input";
-import { cancelInvite, inviteToCollection, loadShareState, removeMember, setShareLink } from "@/server/actions/sharing";
+import { cancelInvite, inviteToCollection, loadShareState, removeMember, setShareLink } from "@/lib/actions/sharing";
 import type { ShareState } from "@/server/sharing";
 import { shareUrl } from "@/lib/shared-collection";
 import { APP_NAME } from "@/lib/site";

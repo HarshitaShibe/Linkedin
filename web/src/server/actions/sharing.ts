@@ -42,6 +42,7 @@ export async function setShareLink(collectionId: string, action: "enable" | "res
     return dbFailure(error, "Could not change the link.");
   }
   const message = action === "disable" ? "Link turned off" : action === "reset" ? "New link created. The old one no longer works." : "Link sharing on";
+  revalidatePath("/", "layout");
   return ok({ token: data ?? null }, message);
 }
 
@@ -57,6 +58,7 @@ export async function inviteToCollection(collectionId: string, email: string): P
     if (error.message !== "cannot invite yourself") logger.error("sharing.invite_failed", error, { userId: user.id });
     return dbFailure(error, "Could not send the invitation.");
   }
+  revalidatePath("/", "layout");
   return ok({ email: parsed.data }, `Invited ${parsed.data}. They'll see it under “Shared with you” after signing in with that email.`);
 }
 
@@ -71,6 +73,7 @@ export async function cancelInvite(inviteId: string): Promise<ActionResult<{ id:
     return fail("Could not cancel the invitation.", { code: "server" });
   }
   if (!data) return fail("Invitation not found.", { code: "not_found" });
+  revalidatePath("/", "layout");
   return ok({ id: inviteId }, "Invitation cancelled");
 }
 
@@ -92,7 +95,7 @@ export async function removeMember(collectionId: string, userId: string): Promis
     return fail("Could not remove access.", { code: "server" });
   }
   if (!data) return fail("Not found.", { code: "not_found" });
-  revalidatePath("/shared");
+  revalidatePath("/", "layout");
   return ok({ userId }, userId === user.id ? "You left the collection" : "Access removed");
 }
 

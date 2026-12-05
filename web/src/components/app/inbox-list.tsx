@@ -7,7 +7,7 @@ import { Check, CheckCheck, ExternalLink, Inbox, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import type { PostWithRelations } from "@/server/queries";
 import type { InboxSuggestions } from "@/lib/inbox-suggest";
-import { fileInboxPost, markInboxDone, restoreInboxPost } from "@/server/actions/inbox";
+import { fileInboxPost, markInboxDone, restoreInboxPost } from "@/lib/actions/inbox";
 import { linkInfo } from "@/lib/save-url";
 import { cn, timeAgo } from "@/lib/utils";
 import { Button } from "@/components/ui/button";

@@ -50,7 +50,7 @@ export const tagInputSchema = z.object({
   color: z.enum(COLORS).default("slate"),
 });
 
-export const SORTS = ["newest", "oldest", "title", "custom", "recently_opened", "relevance"] as const;
+export const SORTS = ["newest", "oldest", "updated", "title", "custom", "recently_opened", "relevance"] as const;
 export type SortKey = (typeof SORTS)[number];
 
 export const postFiltersSchema = z.object({

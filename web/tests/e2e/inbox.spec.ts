@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/** Optional fields in the Save form sit behind "More details". */
+async function openMoreDetails(dialog: import("@playwright/test").Locator) {
+  const more = dialog.getByRole("button", { name: /More details/ });
+  if (await more.isVisible()) await more.click();
+}
+
+
 /**
  * Smart Inbox: a post saved without a collection lands in the inbox with a
  * suggestion based on where the same author's posts were filed; filing, undo
@@ -13,6 +20,7 @@ async function savePost(page: Page, url: string, title: string, opts: { author?:
   await dialog.getByLabel("Link", { exact: true }).fill(url);
   await expect(dialog.locator("#post-url-status")).not.toContainText(/already|valid/i);
   await dialog.getByLabel("Title").fill(title);
+  if (opts.author) await openMoreDetails(dialog);
   if (opts.author) await dialog.getByLabel(/^Author/).fill(opts.author);
   if (opts.collection) await dialog.getByLabel("Collection").selectOption({ label: opts.collection });
   await dialog.getByRole("button", { name: "Save post" }).click();

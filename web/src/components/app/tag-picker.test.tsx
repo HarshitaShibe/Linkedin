@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 
 const createTag = vi.fn();
-vi.mock("@/server/actions/tags", () => ({ createTag: (...args: unknown[]) => createTag(...args) }));
+vi.mock("@/lib/actions/tags", () => ({ createTag: (...args: unknown[]) => createTag(...args) }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { TagPicker } from "./tag-picker";

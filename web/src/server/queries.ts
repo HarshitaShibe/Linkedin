@@ -17,7 +17,24 @@ export type PostWithRelations = Tables<"saved_posts"> & {
   tags: Tag[];
 };
 
-export type CollectionWithCount = Tables<"collections"> & { post_count: number };
+/** Who can see a personal collection besides you (null for workspace collections, shared by membership). */
+export type CollectionSharing = { link: boolean; people: number; pending: number };
+export type CollectionWithCount = Tables<"collections"> & { post_count: number; sharing?: CollectionSharing | null };
+
+const SHARING_SELECT = "collection_share_links(collection_id), collection_members(count), collection_invites(count)";
+
+type RawSharing = {
+  workspace_id: string | null;
+  collection_share_links?: unknown;
+  collection_members?: { count: number }[];
+  collection_invites?: { count: number }[];
+};
+
+function shapeSharing(c: RawSharing): CollectionSharing | null {
+  if (c.workspace_id) return null;
+  const link = Array.isArray(c.collection_share_links) ? c.collection_share_links.length > 0 : Boolean(c.collection_share_links);
+  return { link, people: c.collection_members?.[0]?.count ?? 0, pending: c.collection_invites?.[0]?.count ?? 0 };
+}
 export type TagWithCount = Tag & { post_count: number; created_at: string };
 
 const POST_SELECT =
@@ -86,6 +103,9 @@ export async function listPosts(filters: PostFilters, opts: { pageSize?: number 
     case "recently_opened":
       query = query.order("last_opened_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false });
       break;
+    case "updated":
+      query = query.order("updated_at", { ascending: false });
+      break;
     default:
       query = query.order("created_at", { ascending: false });
   }
@@ -117,7 +137,7 @@ export async function getPost(id: string): Promise<PostWithRelations | null> {
 
 export async function listCollections(): Promise<CollectionWithCount[]> {
   const supabase = await createClient();
-  const { data, error } = await inSpace(supabase.from("collections").select("*, saved_posts(count)"), await getCurrentSpace())
+  const { data, error } = await inSpace(supabase.from("collections").select(`*, saved_posts(count), ${SHARING_SELECT}`), await getCurrentSpace())
     .eq("saved_posts.is_archived", false)
     .order("position", { ascending: true })
     .order("name", { ascending: true });
@@ -126,19 +146,26 @@ export async function listCollections(): Promise<CollectionWithCount[]> {
     throw new DataError("Could not load collections.", error);
   }
   return (data ?? []).map((c) => {
-    const { saved_posts, ...rest } = c as typeof c & { saved_posts: { count: number }[] };
-    return { ...rest, post_count: saved_posts?.[0]?.count ?? 0 };
+    const { saved_posts, collection_share_links, collection_members, collection_invites, ...rest } = c as typeof c &
+      RawSharing & { saved_posts: { count: number }[] };
+    return {
+      ...rest,
+      post_count: saved_posts?.[0]?.count ?? 0,
+      sharing: shapeSharing({ workspace_id: rest.workspace_id, collection_share_links, collection_members, collection_invites }),
+    };
   });
 }
 
 export async function getCollection(id: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("collections").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("collections").select(`*, ${SHARING_SELECT}`).eq("id", id).maybeSingle();
   if (error) {
     logger.error("collections.get_failed", error);
     throw new DataError("Could not load collection.", error);
   }
-  return data;
+  if (!data) return null;
+  const { collection_share_links, collection_members, collection_invites, ...rest } = data as typeof data & RawSharing;
+  return { ...rest, sharing: shapeSharing({ workspace_id: rest.workspace_id, collection_share_links, collection_members, collection_invites }) };
 }
 
 export async function listTags(): Promise<TagWithCount[]> {
@@ -158,7 +185,7 @@ export async function listTags(): Promise<TagWithCount[]> {
 export async function getDashboardData() {
   const supabase = await createClient();
   const space = await getCurrentSpace();
-  const [stats, recent, favorites, collections] = await Promise.all([
+  const [stats, recent, favorites, collections, opened, inbox] = await Promise.all([
     supabase.rpc("dashboard_stats", space.id ? { p_workspace_id: space.id } : {}),
     inSpace(supabase.from("saved_posts").select(POST_SELECT), space)
       .eq("is_archived", false)
@@ -174,8 +201,15 @@ export async function getDashboardData() {
       .order("last_accessed_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
       .limit(6),
+    // "Continue reading": originals you opened recently.
+    inSpace(supabase.from("saved_posts").select("id,title,url,author_name,last_opened_at"), space)
+      .eq("is_archived", false)
+      .not("last_opened_at", "is", null)
+      .order("last_opened_at", { ascending: false })
+      .limit(4),
+    inSpace(supabase.from("saved_posts").select("id", { count: "exact", head: true }), space).eq("in_inbox", true),
   ]);
-  for (const r of [stats, recent, favorites, collections]) {
+  for (const r of [stats, recent, favorites, collections, opened, inbox]) {
     if (r.error) {
       logger.error("dashboard.load_failed", r.error);
       throw new DataError("Could not load dashboard.", r.error);
@@ -190,6 +224,8 @@ export async function getDashboardData() {
       totalCollections: Number(s?.total_collections ?? 0),
       totalTags: Number(s?.total_tags ?? 0),
     },
+    inboxCount: inbox.count ?? 0,
+    continueReading: (opened.data ?? []) as { id: string; title: string; url: string; author_name: string | null; last_opened_at: string }[],
     recent: ((recent.data ?? []) as unknown as RawPost[]).map(shapePost),
     favorites: ((favorites.data ?? []) as unknown as RawPost[]).map(shapePost),
     collections: (collections.data ?? []).map((c) => {

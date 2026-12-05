@@ -157,3 +157,13 @@ Your roadmap describes this as "notes, tags, authors and metadata search".
   - Matches are highlighted in titles and descriptions, with an "In your notes: …" excerpt.
   - Highlighting is done client-side with React text nodes, never HTML from the database.
 - Searches with no criteria use the existing list query unchanged.
+
+### D-029: Product experience first: audit, then the five biggest UX fixes
+Target audience: LinkedIn power users. The journey: Save → Organise → Retrieve → Revisit (see `UX_AUDIT.md`).
+- **Network failures are data, not crashes.** Client code calls server actions only through `@/lib/actions/*`, where `safeAction` turns a thrown request failure into `{ ok: false }`. New client code must import from there, not from `@/server/actions/*`. Auth form actions (`useActionState`) are unchanged.
+- **Notes autosave** on the post page: one save at a time, retry on failure, never discard typed text. The Edit dialog still edits everything at once.
+- **"Last edited" means content changed:** `last_opened_at`, `position` and `in_inbox` are bookkeeping, enforced in the trigger.
+- **Bulk actions** operate on the visible page (≤ 100), are scoped to the current library on the server, and return an undo snapshot; delete is confirmed instead.
+- **Quick Save stays short:** Link, Title, Collection and Tags. Everything else is behind "More details". Privacy notices are never hidden there.
+- **Sharing status is shown, not just enforced.**
+- Not done: pinned collections (would need a schema change), tablet sidebar. Both are logged in the audit and need your go-ahead.

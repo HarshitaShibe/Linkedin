@@ -181,3 +181,12 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - `saved_posts.search_tsv`: a generated, weighted tsvector with a GIN index. `search_text` (trigram) remains for substrings.
 - `search_posts(p_workspace_id, p_words, p_phrases, p_exclude, p_title, p_notes, p_authors, p_sites, p_tag_names, p_tag_ids, p_collection_ids, p_collection_names, p_unsorted, p_favorite, p_inbox, p_archived, p_has, p_after, p_before, p_sort, p_limit, p_offset)` returns `(id, rank, total)`. It is SECURITY INVOKER, with a limit of at most 100.
 - `web/src/lib/search-query.ts` holds the parser, formatter and highlighting. `web/src/server/queries.ts` `searchPosts()` maps the query and URL filters to the function. `components/app/search-ui.tsx` has the chips, Advanced form, tips and `Highlighted`.
+
+## Client → server action calls (D-029)
+- Client components import actions from `web/src/lib/actions/<module>.ts`. These are thin `safeAction(...)` wrappers over `web/src/server/actions/<module>.ts`.
+  - A request that fails in transit returns `{ ok: false, error }` instead of throwing into the route's error boundary.
+  - Auth form actions used with `useActionState` import the server module directly.
+- Bulk actions: `server/actions/bulk.ts` has `bulkUpdatePosts(ids, op)` and `undoBulkUpdate(snapshot)`, scoped to the current library with `inSpace`, with RLS deciding permissions. The UI is `components/app/bulk-bar.tsx`, plus select mode in `PostGrid`.
+- Notes autosave: `components/app/notes-editor.tsx` → `setNotes(id, notes)`.
+- `saved_posts.updated_at` is maintained by `_saved_posts_updated_at()`, which ignores bookkeeping columns. `search_posts` accepts `p_sort = 'updated'`.
+- Collection sharing status: `listCollections` and `getCollection` embed share-link existence and member/invite counts (never the token) as `sharing`.

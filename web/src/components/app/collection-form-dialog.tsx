@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Textarea } from "@/components/ui/input";
-import { createCollection, updateCollection } from "@/server/actions/collections";
+import { createCollection, updateCollection } from "@/lib/actions/collections";
 import { COLORS, type ColorName } from "@/lib/validation";
 import { COLOR_DOT, asColor } from "@/lib/colors";
 import { cn } from "@/lib/utils";
@@ -62,7 +62,7 @@ function CollectionForm({ collection, onDone }: { collection?: EditableCollectio
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
         <Label htmlFor="collection-name">Name</Label>
-        <Input id="collection-name" autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(errors.name)} placeholder="e.g. Product strategy" />
+        <Input id="collection-name" data-autofocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(errors.name)} placeholder="e.g. Product strategy" />
         <FieldError>{errors.name}</FieldError>
       </div>
       <div>

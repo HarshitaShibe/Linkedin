@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { CheckCircle2, PlugZap, ShieldAlert } from "lucide-react";
-import { createApiToken } from "@/server/actions/tokens";
+import { createApiToken } from "@/lib/actions/tokens";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { LogoMark } from "@/components/brand";
 

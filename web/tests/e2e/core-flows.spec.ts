@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
+/** Optional fields in the Save form sit behind "More details". */
+async function openMoreDetails(dialog: import("@playwright/test").Locator) {
+  const more = dialog.getByRole("button", { name: /More details/ });
+  if (await more.isVisible()) await more.click();
+}
+
+
 /**
  * Critical user journeys against the real app + local Supabase
  * (email confirmations are disabled locally, so sign-up signs you in).
@@ -30,6 +37,7 @@ async function savePost(page: Page, url: string, opts: { title?: string; notes?:
     await dialog.getByRole("combobox", { name: "Add tags" }).press("Enter");
     await expect(dialog.getByText(`#${opts.tag}`)).toBeVisible();
   }
+  if (opts.notes) await openMoreDetails(dialog);
   if (opts.notes) await dialog.getByLabel(/^Notes/).fill(opts.notes);
   await dialog.getByRole("button", { name: "Save post" }).click();
   await expect(page.getByText("Post saved")).toBeVisible();
@@ -75,6 +83,7 @@ test("full library workflow", async ({ page }) => {
   await dialog.getByRole("combobox", { name: "Add tags" }).fill("pricing");
   await dialog.getByRole("combobox", { name: "Add tags" }).press("Enter");
   await expect(dialog.getByText("#pricing")).toBeVisible();
+  await openMoreDetails(dialog);
   await dialog.getByLabel(/^Notes/).fill("Anchor on value metric, not seats");
   await dialog.getByRole("button", { name: "Save post" }).click();
   await expect(page.getByText("Post saved")).toBeVisible();
@@ -153,7 +162,7 @@ test("full library workflow", async ({ page }) => {
   // Edit from the detail page, then move it into the collection.
   await page.getByRole("link", { name: "Pricing lessons from year one" }).click();
   await expect(page.getByRole("heading", { name: "Pricing lessons from year one" })).toBeVisible();
-  await expect(page.getByText("Anchor on value metric, not seats")).toBeVisible();
+  await expect(page.getByLabel("Notes", { exact: true })).toHaveValue("Anchor on value metric, not seats");
   await page.getByRole("button", { name: "Edit" }).click();
   dialog = page.getByRole("dialog", { name: "Edit post" });
   await dialog.getByLabel("Title").fill("Pricing lessons (edited)");

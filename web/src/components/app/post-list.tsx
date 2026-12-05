@@ -1,13 +1,14 @@
 "use client";
 
-import { useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Inbox, Plus, SearchX, X } from "lucide-react";
+import { CheckSquare, ChevronLeft, ChevronRight, Inbox, Plus, SearchX, X } from "lucide-react";
 import { toast } from "sonner";
 import type { PostWithRelations } from "@/server/queries";
-import { setPostPosition } from "@/server/actions/posts";
+import { setPostPosition } from "@/lib/actions/posts";
 import { PostCard } from "./post-card";
+import { BulkBar } from "./bulk-bar";
 import { useLibrary } from "./library-context";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { EmptyState, TagChip } from "@/components/ui/misc";
@@ -20,6 +21,7 @@ import { cn, pluralize } from "@/lib/utils";
 const SORT_LABELS: Record<SortKey, string> = {
   newest: "Newest first",
   oldest: "Oldest first",
+  updated: "Recently updated",
   title: "Title A–Z",
   custom: "Custom order",
   recently_opened: "Recently opened",
@@ -145,6 +147,42 @@ export function PostGrid({
   const isCustom = sp.get("sort") === "custom";
   const terms = highlightTerms(parseSearchQuery(sp.get("q")));
   const [, startTransition] = useTransition();
+  const { space } = useLibrary();
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const anchor = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !document.querySelector("[role=dialog]")) exitSelect();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selecting]);
+
+  function exitSelect() {
+    setSelecting(false);
+    setSelected(new Set());
+    anchor.current = null;
+  }
+
+  /** Click toggles one post; Shift+click selects the range from the last click. */
+  function toggle(index: number, shift: boolean) {
+    const id = posts[index].id;
+    setSelected((s) => {
+      const next = new Set(s);
+      if (shift && anchor.current !== null) {
+        const [a, b] = [Math.min(anchor.current, index), Math.max(anchor.current, index)];
+        for (let i = a; i <= b; i++) next.add(posts[i].id);
+      } else if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    anchor.current = index;
+  }
+
+  const allSelected = posts.length > 0 && posts.every((p) => selected.has(p.id));
 
   function moveTo(index: number, dir: -1 | 1) {
     const target = index + dir;
@@ -163,17 +201,35 @@ export function PostGrid({
 
   return (
     <>
-      <div className="grid gap-3 md:grid-cols-2">
+      {space.canEdit && (
+        <div className="-mt-2 mb-3 flex min-h-8 items-center justify-end gap-3 text-[13px]">
+          {selecting ? (
+            <>
+              <button type="button" className="text-muted hover:text-fg" onClick={() => setSelected(allSelected ? new Set() : new Set(posts.map((p) => p.id)))}>
+                {allSelected ? "Clear selection" : `Select all ${posts.length} shown`}
+              </button>
+              <span className="text-faint">Shift+click selects a range · Esc to stop</span>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => setSelecting(true)}>
+              <CheckSquare className="h-3.5 w-3.5" aria-hidden /> Select
+            </Button>
+          )}
+        </div>
+      )}
+      <div className={cn("grid gap-3 md:grid-cols-2", selecting && "pb-24")}>
         {posts.map((p, i) => (
           <PostCard
             key={p.id}
             post={p}
             showCollection={showCollection}
             highlight={terms}
-            reorder={isCustom ? { onUp: i > 0 ? () => moveTo(i, -1) : undefined, onDown: i < posts.length - 1 ? () => moveTo(i, 1) : undefined } : undefined}
+            selection={selecting ? { selected: selected.has(p.id), onToggle: (shift) => toggle(i, shift) } : undefined}
+            reorder={!selecting && isCustom ? { onUp: i > 0 ? () => moveTo(i, -1) : undefined, onDown: i < posts.length - 1 ? () => moveTo(i, 1) : undefined } : undefined}
           />
         ))}
       </div>
+      {selecting && <BulkBar selected={posts.filter((p) => selected.has(p.id))} onDone={() => setSelected(new Set())} onExit={exitSelect} />}
       {pageCount > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => update({ page: page - 1 > 1 ? String(page - 1) : null })}>

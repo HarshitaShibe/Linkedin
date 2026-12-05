@@ -1,5 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+/** Optional fields in the Save form sit behind "More details". */
+async function openMoreDetails(dialog: import("@playwright/test").Locator) {
+  const more = dialog.getByRole("button", { name: /More details/ });
+  if (await more.isVisible()) await more.click();
+}
+
+
 /**
  * Workspaces: create one, add a post, invite a viewer who joins and can only
  * read, keep personal libraries separate, then delete the workspace.
@@ -25,6 +32,7 @@ async function savePost(page: Page, url: string, title: string, notes: string) {
   await dialog.getByLabel("Link", { exact: true }).fill(url);
   await expect(dialog.locator("#post-url-status")).not.toContainText(/already|valid/i);
   await dialog.getByLabel("Title").fill(title);
+  await openMoreDetails(dialog);
   await dialog.getByLabel(/^Notes/).fill(notes);
   await dialog.getByRole("button", { name: "Save post" }).click();
   await expect(page.getByText("Post saved").first()).toBeVisible();
@@ -57,7 +65,7 @@ test("workspace: create, invite a viewer, read-only access, separate libraries, 
   // Save a post into the workspace; notes are marked as shared.
   await page.getByRole("link", { name: "Dashboard" }).click();
   await page.getByRole("button", { name: "Save post" }).first().click();
-  await expect(page.getByRole("dialog", { name: "Save a post or link" }).getByText("visible to everyone in this workspace")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Save a post or link" }).getByText(/visible to everyone in this workspace/).first()).toBeVisible();
   await page.keyboard.press("Escape");
   await savePost(page, url, "Team paper", "discuss on Friday");
 

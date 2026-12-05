@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check, Copy, KeyRound, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { createApiToken, revokeApiToken } from "@/server/actions/tokens";
+import { createApiToken, revokeApiToken } from "@/lib/actions/tokens";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";

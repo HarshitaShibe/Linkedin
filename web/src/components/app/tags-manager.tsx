@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Hash, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import type { TagWithCount } from "@/server/queries";
-import { createTag, deleteTag, updateTag } from "@/server/actions/tags";
+import { createTag, deleteTag, updateTag } from "@/lib/actions/tags";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";

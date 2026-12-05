@@ -114,3 +114,11 @@ See PROJECT_STATUS.md › Prioritised task list.
 - `listPosts` sends any query with criteria to `search_posts`, then loads rows in rank order; plain lists are unchanged.
 - UI: chips, Advanced form, tips, highlighting and note excerpts; "Best match" sort when there's text.
 - The full E2E run exposed a timing flake (typing during a navigation), now fixed. A later run hit ENOSPC because the disk was full; I freed regenerable build output and flagged it to you.
+
+## 2026-12-05/06 (session 2, later): UX audit and fixes
+- Audited the real app with a seeded demo library in the browser (desktop and mobile), plus simulated network failure, and wrote `UX_AUDIT.md`.
+- Fixed the top five in priority order. Each one was tested by hand in the app, then by automated tests.
+- Found while fixing:
+  - Undoing a bulk move didn't return posts to the inbox (fixed: the undo snapshot records inbox membership).
+  - A workspace privacy notice was hidden behind "More details" (fixed).
+  - The native `<dialog>` stole focus from `autoFocus` fields in every dialog (fixed centrally with `data-autofocus`).

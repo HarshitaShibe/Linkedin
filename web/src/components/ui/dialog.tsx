@@ -20,7 +20,12 @@ export function Dialog({ open, onClose, title, description, children, className 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
+    if (open && !el.open) {
+      el.showModal();
+      // showModal() moves focus to the first focusable element (the Close button).
+      // Honour the field the dialog marks with data-autofocus instead.
+      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
     if (!open && el.open) el.close();
   }, [open]);
 

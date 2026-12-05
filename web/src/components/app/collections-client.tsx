@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FolderPlus, Folder, Pencil, Plus, Share2, Trash2 } from "lucide-react";
+import { FolderPlus, Folder, Globe, Lock, Pencil, Plus, Share2, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
-import type { CollectionWithCount } from "@/server/queries";
+import type { CollectionSharing, CollectionWithCount } from "@/server/queries";
 import type { Tables } from "@/lib/types/database";
-import { deleteCollection } from "@/server/actions/collections";
+import { deleteCollection } from "@/lib/actions/collections";
 import { CollectionFormDialog } from "./collection-form-dialog";
 import { ShareDialog } from "./share-dialog";
 import { useLibrary } from "./library-context";
@@ -58,7 +58,10 @@ export function CollectionsGrid({ collections }: { collections: CollectionWithCo
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 text-lg">{c.icon || <ColorDot color={c.color} className="h-3 w-3" />}</span>
             <div className="min-w-0">
               <h2 className="truncate text-[15px] font-medium tracking-tight">{c.name}</h2>
-              <p className="text-xs text-faint">{pluralize(c.post_count, "post")}</p>
+              <p className="flex items-center gap-2 text-xs text-faint">
+                {pluralize(c.post_count, "post")}
+                {c.sharing && <SharingBadge sharing={c.sharing} compact />}
+              </p>
             </div>
           </div>
           {c.description && <p className="mt-3 line-clamp-2 text-[13px] text-muted">{c.description}</p>}
@@ -69,7 +72,37 @@ export function CollectionsGrid({ collections }: { collections: CollectionWithCo
   );
 }
 
-export function CollectionHeader({ collection, total }: { collection: Tables<"collections">; total: number }) {
+/** Who else can see a personal collection, in plain words. */
+export function SharingBadge({ sharing, compact = false }: { sharing: CollectionSharing; compact?: boolean }) {
+  const parts: string[] = [];
+  if (sharing.link) parts.push("anyone with the link");
+  if (sharing.people) parts.push(pluralize(sharing.people, "person", "people"));
+  const shared = parts.length > 0;
+  const Icon = sharing.link ? Globe : shared ? Users : Lock;
+  const label = shared ? `Shared with ${parts.join(" and ")}` : "Private";
+  const pending = sharing.pending ? ` · ${pluralize(sharing.pending, "invite")} pending` : "";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium",
+        shared ? "bg-[var(--accent-soft)] text-[var(--accent)]" : "bg-surface-2 text-muted",
+      )}
+      title={label + pending}
+    >
+      <Icon className="h-3 w-3" aria-hidden />
+      {compact ? (
+        <>
+          <span aria-hidden>{shared ? "Shared" : "Private"}</span>
+          <span className="sr-only">{label + pending}</span>
+        </>
+      ) : (
+        label + pending
+      )}
+    </span>
+  );
+}
+
+export function CollectionHeader({ collection, total }: { collection: Tables<"collections"> & { sharing?: CollectionSharing | null }; total: number }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -96,6 +129,12 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
           <div className="min-w-0">
             <h1 className="truncate text-[22px] font-semibold tracking-tight">{collection.name}</h1>
             <p className="mt-0.5 text-sm text-muted">{collection.description || pluralize(total, "post")}</p>
+            {collection.sharing && space.canEdit && (
+              <button type="button" onClick={() => setShareOpen(true)} className="mt-2 rounded-md hover:opacity-80" title="Change sharing">
+                <SharingBadge sharing={collection.sharing} />
+                <span className="sr-only"> (change sharing)</span>
+              </button>
+            )}
           </div>
         </div>
         {space.canEdit && (

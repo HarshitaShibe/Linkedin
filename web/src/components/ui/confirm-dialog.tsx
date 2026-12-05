@@ -36,7 +36,7 @@ export function ConfirmDialog({
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading} disabled={confirmDisabled} autoFocus>
+        <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} loading={loading} disabled={confirmDisabled} data-autofocus>
           {confirmLabel}
         </Button>
       </div>

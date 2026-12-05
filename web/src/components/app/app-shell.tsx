@@ -20,6 +20,27 @@ interface ShellUser {
   avatarUrl: string | null;
 }
 
+/** Shown while the browser reports no connection; actions fail safely meanwhile. */
+function OfflineBanner() {
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  if (!offline) return null;
+  return (
+    <div role="status" className="border-b border-border bg-amber-50 px-4 py-2 text-center text-[13px] text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      You&apos;re offline. You can keep browsing what&apos;s loaded; changes will need a connection.
+    </div>
+  );
+}
+
 function isTypingTarget(el: EventTarget | null) {
   const t = el as HTMLElement | null;
   return Boolean(t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)));
@@ -88,6 +109,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
             <span className="ml-auto rounded-md bg-surface-2 px-2 py-1 text-[12px] text-muted">View only</span>
           )}
         </header>
+        <OfflineBanner />
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {children}
         </main>

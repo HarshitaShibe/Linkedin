@@ -226,7 +226,7 @@ export async function updatePost(input: PostInput & { id: string }): Promise<Act
   return ok({ id: v.id }, "Post updated");
 }
 
-type PostPatch = { is_favorite?: boolean; is_archived?: boolean; collection_id?: string | null; position?: number };
+type PostPatch = { is_favorite?: boolean; is_archived?: boolean; collection_id?: string | null; position?: number; notes?: string | null };
 
 async function patchPost(id: string, patch: PostPatch, successMessage: string): Promise<ActionResult<{ id: string }>> {
   const ctx = await authed();
@@ -259,6 +259,16 @@ export async function movePost(id: string, collectionId: string | null) {
     return fail("Invalid collection.", { code: "validation" });
   }
   return patchPost(id, { collection_id: collectionId }, collectionId ? "Moved to collection" : "Removed from collection");
+}
+
+const NOTES_MAX = 10_000; // same as postInputSchema.notes
+
+/** Notes autosave from the post page. Empty notes are stored as null. */
+export async function setNotes(id: string, notes: string) {
+  if (typeof notes !== "string") return fail("Invalid notes.", { code: "validation" });
+  const value = notes.trim() ? notes : null;
+  if (value && value.length > NOTES_MAX) return fail(`Notes can be up to ${NOTES_MAX.toLocaleString("en")} characters.`, { code: "validation" });
+  return patchPost(id, { notes: value }, "Notes saved");
 }
 
 /** Custom ordering: client computes a position between neighbours (fractional indexing). */

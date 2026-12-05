@@ -6,9 +6,9 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **98 / 98** passed (16 files) |
-| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search) | `npm run test:integration` | ✅ **70 / 70** passed (6 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **15 / 15** passed (latest run against the dev server on :3000; earlier runs on the production build) |
+| Unit | `npm test` | ✅ **102 / 102** passed (17 files) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times) | `npm run test:integration` | ✅ **73 / 73** passed (7 files) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **16 / 16** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -204,3 +204,24 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
   - The Advanced form is prefilled from the box and builds `site:`; the Search tips dialog opens.
 - **Flake found and fixed:** under a full parallel run, the test typed into the search box before the previous search had finished loading. The helper now waits for each search's URL.
 - **Environment:** one full run had a test fail with `ENOSPC`: drive C: had about 80 MB free. I removed the regenerable production build output (`.next` cache, server and static); the dev server's folder was left alone. The affected specs then passed on a rerun. **Drive C: needs more free space** (see PROJECT_STATUS).
+
+## Session 2, later: UX audit fixes (D-029, `UX_AUDIT.md`)
+- **Unit `safe-action.test.ts`:**
+  - Results and arguments pass through unchanged.
+  - A failed request becomes `{ ok: false }`, with an "offline" message when the browser is offline.
+  - Next.js redirect errors still propagate.
+- **Integration `post-updated.test.ts`:**
+  - Opening, reordering and clearing from the inbox keep `updated_at`.
+  - Editing notes, title, favorite or archive moves it.
+  - `search_posts` sorts by `updated`.
+- **E2E `ux.spec.ts`:**
+  - Quick Save focuses the Link field and keeps optional fields behind "More details"; the inbox prompt appears.
+  - New collections show as Private.
+  - Notes autosave survives a reload; the collection picker moves the post.
+  - Opening the original adds it to Continue reading.
+  - A request aborted by the network shows an error toast, keeps the page and rolls the star back.
+  - Bulk: move two posts, undo (posts return to the inbox), confirmed delete, Esc leaves select mode.
+  - Turning on link sharing updates the header and card badges.
+- **Existing E2E specs updated:** optional fields are opened via "More details" first; notes on the post page are a field (`toHaveValue`); the Share button uses an exact name (the new "Shared with…" badge is also a button).
+- **Manual checks in the browser (local, demo account from `web/scripts/seed-demo.mjs`):** every fix above, at 1280 × 800 and 375 × 812.
+- **Not run locally:** the production build. Drive C: has about 160 MB free, and a build needs more. Typecheck and lint pass locally; CI runs the build.

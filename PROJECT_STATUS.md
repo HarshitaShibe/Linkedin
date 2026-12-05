@@ -10,10 +10,10 @@ _Last updated: 2026-12-05 (session 2)_
 |---|---|
 | Does the app run locally? | ✅ `npx supabase start`, then `cd web; npm run dev` (also `npm run build && npm start`) |
 | Is authentication working? | ✅ Sign-up, sign-in, sign-out, protected routes and password reset (email link through Mailpit) are all E2E-tested. Google OAuth is implemented but **needs your Google credentials to test** |
-| Are migrations applied correctly? | ✅ 9 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
-| Are RLS policies tested? | ✅ 70 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces) |
+| Are migrations applied correctly? | ✅ 11 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
+| Are RLS policies tested? | ✅ 73 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 98 unit · 70 integration · 15 E2E · typecheck · lint · build |
+| Are tests passing? | ✅ 102 unit · 73 integration · 16 E2E · typecheck · lint · build (CI) |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
@@ -133,3 +133,14 @@ _Last updated: 2026-12-05 (session 2)_
 - Works in every library (personal and workspaces) and inside a collection.
 - Tests: 98 unit, 70 integration, 15 E2E.
 - ⚠️ **Your C: drive is almost full** (about 80 MB free during testing, 177 MB after I removed regenerable build output). Docker, the database and builds can fail when it's full. The largest items I saw that aren't mine to delete: `%TEMP%\DockerDesktopUpdates` (≈576 MB) and `%TEMP%\vscode-stable-user-x64` (≈270 MB). Docker Desktop's disk image is probably much larger; "Clean / Purge data" in Docker Desktop, or `docker system prune`, can free space.
+
+### Session 2, later: UX audit and the five biggest fixes (D-029)
+- `UX_AUDIT.md` covers how the audit was done, what already works, the five biggest problems, smaller findings and the status of each fix.
+- **Fixed:**
+  1. A dropped connection no longer replaces the page with an error screen. You get a toast, the change rolls back, and an offline banner appears.
+  2. Notes autosave on the post page with a visible status; a collection menu on the post page; "Last edited" is now accurate.
+  3. Bulk select and actions (move, tag, favorite, archive, delete) with undo, or confirmation for delete.
+  4. The Overview shows the inbox prompt and Continue reading. Every dialog focuses the right field. Quick Save is paste + Enter, with optional fields behind "More details".
+  5. Collections show Private or Shared status; there's a new Recently updated sort.
+- **Local demo library for testing:** `node web/scripts/seed-demo.mjs`. It runs only against a local Supabase; the sign-in details are in the script.
+- **Proposed, not started (need your OK):** pinned collections on the Overview (a schema change); the sidebar on tablet widths.

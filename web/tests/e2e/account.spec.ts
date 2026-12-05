@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+/** Optional fields in the Save form sit behind "More details". */
+async function openMoreDetails(dialog: import("@playwright/test").Locator) {
+  const more = dialog.getByRole("button", { name: /More details/ });
+  if (await more.isVisible()) await more.click();
+}
+
+
 const run = Date.now().toString(36);
 
 test("export library as CSV/JSON, then delete the account", async ({ page }) => {
@@ -18,6 +25,7 @@ test("export library as CSV/JSON, then delete the account", async ({ page }) => 
   const dialog = page.getByRole("dialog", { name: "Save a post or link" });
   await dialog.getByLabel("Link", { exact: true }).fill("https://www.linkedin.com/feed/update/urn:li:activity:7999999999999999999/");
   await dialog.getByLabel("Title").fill("Hiring, the hard way");
+  await openMoreDetails(dialog);
   await dialog.getByLabel(/^Notes/).fill("=1+1");
   await dialog.getByRole("button", { name: "Save post" }).click();
   await expect(page.getByText("Post saved")).toBeVisible();

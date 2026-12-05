@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/input";
-import { createWorkspace, switchSpace, updateWorkspace } from "@/server/actions/workspaces";
+import { createWorkspace, switchSpace, updateWorkspace } from "@/lib/actions/workspaces";
 import { KIND_LABEL, ROLE_LABEL, WORKSPACE_KINDS, type WorkspaceKind } from "@/lib/workspaces";
 import { useLibrary } from "./library-context";
 
@@ -105,7 +105,7 @@ export function WorkspaceFormDialog({
       <form onSubmit={submit} className="space-y-4" noValidate>
         <div>
           <Label htmlFor="ws-name">Name</Label>
-          <Input id="ws-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required aria-invalid={Boolean(errors.name) || undefined} aria-describedby={errors.name ? "ws-name-error" : undefined} autoFocus />
+          <Input id="ws-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required aria-invalid={Boolean(errors.name) || undefined} aria-describedby={errors.name ? "ws-name-error" : undefined} data-autofocus />
           <FieldError id="ws-name-error">{errors.name}</FieldError>
         </div>
         <div>

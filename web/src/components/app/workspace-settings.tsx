@@ -15,7 +15,7 @@ import {
   leaveWorkspace,
   removeWorkspaceMember,
   setMemberRole,
-} from "@/server/actions/workspaces";
+} from "@/lib/actions/workspaces";
 import { assignableRoles, canManageMember, KIND_LABEL, ROLE_HELP, ROLE_LABEL, type InviteRole, type WorkspaceKind, type WorkspaceRole } from "@/lib/workspaces";
 import { WorkspaceFormDialog } from "./workspace-switcher";
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getCurrentSpace } from "@/server/workspace";
 import Link from "next/link";
-import { ArrowRight, Archive, Folder, Hash, Inbox, Star } from "lucide-react";
+import { ArrowRight, Archive, BookOpen, Folder, Hash, Inbox, Star } from "lucide-react";
 import { getDashboardData } from "@/server/queries";
 import { requireUser } from "@/server/auth";
 import { getProfile } from "@/server/queries";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const user = await requireUser();
-  const [{ stats, recent, favorites, collections }, profile, sp, space] = await Promise.all([getDashboardData(), getProfile(user.id), searchParams, getCurrentSpace()]);
+  const [{ stats, recent, favorites, collections, continueReading, inboxCount }, profile, sp, space] = await Promise.all([getDashboardData(), getProfile(user.id), searchParams, getCurrentSpace()]);
   const firstName = profile?.display_name?.split(" ")[0];
 
   const statCards = [
@@ -56,6 +56,24 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
 
       <DashboardQuickActions />
 
+      {inboxCount > 0 && (
+        <Link
+          href="/inbox"
+          className="group -mt-4 flex items-center gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-sm transition-colors hover:border-border-strong"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+            <Inbox className="h-4 w-4" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1 text-[13.5px]">
+            <span className="font-medium">{pluralize(inboxCount, "new post")} to organise</span>
+            <span className="block text-xs text-faint">Your Inbox suggests a collection and tags for each one.</span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-[13px] text-muted group-hover:text-fg">
+            Open Inbox <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </span>
+        </Link>
+      )}
+
       <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
         <section aria-labelledby="recent-heading">
           <SectionHeader id="recent-heading" title="Recently saved" href="/posts" />
@@ -71,6 +89,28 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </section>
 
         <div className="space-y-10">
+          {continueReading.length > 0 && (
+            <section aria-labelledby="continue-heading">
+              <SectionHeader id="continue-heading" title="Continue reading" href="/posts?sort=recently_opened" />
+              <ul className="space-y-1">
+                {continueReading.map((p) => (
+                  <li key={p.id}>
+                    <Link href={`/posts/${p.id}`} className="flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-surface-2">
+                      <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="line-clamp-2 text-[13.5px]">{p.title}</span>
+                        <span className="block text-xs text-faint" suppressHydrationWarning>
+                          opened {timeAgo(p.last_opened_at)}
+                          {p.author_name ? ` · ${p.author_name}` : ""}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section aria-labelledby="collections-heading">
             <SectionHeader id="collections-heading" title="Recent collections" href="/collections" />
             {collections.length === 0 ? (

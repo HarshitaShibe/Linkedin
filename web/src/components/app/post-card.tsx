@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { PostWithRelations } from "@/server/queries";
-import { deletePost, markOpened, movePost, setArchived, setFavorite } from "@/server/actions/posts";
+import { deletePost, markOpened, movePost, setArchived, setFavorite } from "@/lib/actions/posts";
 import { useLibrary } from "./library-context";
 import { ColorDot, TagChip } from "@/components/ui/misc";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -85,9 +85,12 @@ export function PostCard({
   showCollection = true,
   reorder,
   highlight = [],
+  selection,
 }: {
   post: PostWithRelations;
   showCollection?: boolean;
+  /** In select mode the whole card toggles a checkbox instead of opening the post. */
+  selection?: { selected: boolean; onToggle: (shift: boolean) => void };
   reorder?: { onUp?: () => void; onDown?: () => void };
   /** Search terms to mark in the title and description, and to excerpt from notes. */
   highlight?: string[];
@@ -102,8 +105,27 @@ export function PostCard({
       className={cn(
         "group relative flex flex-col rounded-xl border border-border bg-surface p-4 shadow-sm transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md",
         actions.pending && "opacity-70",
+        selection && "pl-10",
+        selection?.selected && "border-[var(--accent)] ring-1 ring-[var(--accent)] hover:border-[var(--accent)]",
       )}
     >
+      {selection && (
+        <label className="absolute inset-0 z-20 cursor-pointer rounded-xl" onClick={(e) => {
+          // Let the checkbox handle its own clicks; route other clicks on the card to it.
+          if ((e.target as HTMLElement).tagName !== "INPUT") {
+            e.preventDefault();
+            selection.onToggle(e.shiftKey);
+          }
+        }}>
+          <input
+            type="checkbox"
+            checked={selection.selected}
+            onChange={(e) => selection.onToggle((e.nativeEvent as MouseEvent).shiftKey ?? false)}
+            aria-label={`Select “${post.title}”`}
+            className="absolute left-3.5 top-[18px] h-4 w-4 cursor-pointer accent-[var(--accent)]"
+          />
+        </label>
+      )}
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex items-center gap-2 text-xs text-faint">
