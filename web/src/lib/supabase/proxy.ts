@@ -5,7 +5,8 @@ import { publicEnv } from "@/lib/env";
 import { buildCsp, generateNonce } from "@/lib/csp";
 
 const AUTH_PAGES = ["/login", "/signup", "/forgot-password"];
-const PUBLIC_PREFIXES = ["/auth/", "/privacy", "/terms"];
+// /s/<token>: read-only shared collections, open to anyone with the link.
+const PUBLIC_PREFIXES = ["/auth/", "/privacy", "/terms", "/s/"];
 
 function isPublicPath(pathname: string) {
   return pathname === "/" || AUTH_PAGES.includes(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));

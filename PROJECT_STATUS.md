@@ -10,10 +10,10 @@ _Last updated: 2026-12-05 (session 2)_
 |---|---|
 | Does the app run locally? | ✅ `npx supabase start`, then `cd web; npm run dev` (also `npm run build && npm start`) |
 | Is authentication working? | ✅ Sign-up, sign-in, sign-out, protected routes and password reset (email link through Mailpit) are all E2E-tested. Google OAuth is implemented but **needs your Google credentials to test** |
-| Are migrations applied correctly? | ✅ 4 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
-| Are RLS policies tested? | ✅ 29 integration tests with real users through the real API (RLS, account deletion, API tokens) |
+| Are migrations applied correctly? | ✅ 6 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
+| Are RLS policies tested? | ✅ 45 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 76 unit · 31 integration · 11 E2E · typecheck · lint · build |
+| Are tests passing? | ✅ 80 unit · 45 integration · 12 E2E · typecheck · lint · build |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
@@ -25,7 +25,7 @@ _Last updated: 2026-12-05 (session 2)_
 | 2. Core SaaS: dashboard, save URL, collections, tags, notes, favorites, archive, search, filters, duplicates | ✅ Done |
 | 3. Chrome extension (MV3): token API + popup with collection/tags + context menu | ✅ Done (local; store listing pending a domain) |
 | 4. Production readiness: CI, headers, **CSP with nonces**, rate limits and logging are done; monitoring and deploy are pending | 🟡 Mostly done |
-| 5. Future: **export** and **account deletion** are done; sharing, analytics and smart categorisation are not started | 🟡 Started |
+| 5. Future: **export**, **account deletion** and **read-only sharing** are done; workspaces, analytics and smart categorisation are not started | 🟡 Started |
 
 ## Session 2: what was added
 
@@ -98,3 +98,12 @@ _Last updated: 2026-12-05 (session 2)_
 4. **Deployment go-ahead**: Supabase + Vercel projects (free tiers are fine). I won't create accounts or deploy without your explicit approval.
 5. **Email sending**: an SMTP provider for production auth emails (the free tiers of Resend or Postmark are fine).
 6. **Chrome Web Store** (later): publishing needs a developer account (one-time $5 fee). That is your call.
+
+### Session 2, later: shareable collections (D-025)
+- **Share** button on every collection: "Anyone with the link" (on/off, copy, create a new link) and invite by email (viewer access). Members and pending invites are listed, with remove and cancel.
+- Public read-only page `/s/<token>`, works signed out; `noindex`, no Referer.
+- **Shared with you** in the sidebar: accept or decline invitations, open shared collections, leave.
+- Notes and archived posts are never shared. RLS on your own tables is unchanged; shared reads go through access-checked database functions (migration `20261208000001`).
+- Not yet: invitation emails (needs SMTP), editor role and Workspaces (next on your roadmap, needs your go-ahead).
+- Also fixed: a hydration warning caused by browser extensions (Grammarly) adding attributes to `<body>`.
+- Tests: 80 unit, 45 integration, 12 E2E.

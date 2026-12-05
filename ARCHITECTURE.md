@@ -157,3 +157,10 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - Used by: `/api/v1/posts/lookup` and `/api/v1/posts` (extension), and `checkPostUrl` / `createPost` / `updatePost` (web form).
 - Rate limit: 30 resolutions per minute per user. `consume_rate_limit` covers web sessions; `api_consume_rate_limit` covers API tokens.
 - `saved_posts.url` accepts any http(s) URL (DB check). `original_url` keeps the short link. `search_text` includes the URL, so you can search by site.
+
+## Sharing collections (D-025)
+- Tables: `collection_share_links` (one secret token per collection), `collection_invites` (email, lowercased), `collection_members` (viewer). All three have a composite FK `(collection_id, owner) → collections(id, user_id) ON DELETE CASCADE`.
+- RLS: owners read their links, invites and members; a member reads their own membership. Owners delete invites and members; members delete themselves. No insert/update grants.
+- Writes: `set_collection_share_link(id, enable|reset|disable)`, `invite_to_collection(id, email)`, `respond_collection_invite(id, accept)`. All are owner- or invitee-checked SECURITY DEFINER functions, with rate limits.
+- Reads: `get_public_collection(token)` (anon allowed), `get_shared_collection(id)` (member or owner), `list_shared_with_me()`, `my_collection_invites()` (matched on the caller's confirmed email). They all use `_shared_collection_payload`, which returns only shared fields (no notes, no archived posts).
+- App: `web/src/server/sharing.ts` (queries), `web/src/server/actions/sharing.ts`, `components/app/share-dialog.tsx`, `components/shared-collection-view.tsx`, routes `/s/[token]` (public), `/shared`, `/shared/[id]`.

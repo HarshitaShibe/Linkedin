@@ -26,7 +26,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full">
+      {/* Extensions such as Grammarly add attributes to <body> before React loads. */}
+      <body className="min-h-full" suppressHydrationWarning>
         <Providers nonce={nonce}>{children}</Providers>
       </body>
     </html>

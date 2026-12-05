@@ -14,7 +14,8 @@ export default function PrivacyPage() {
         <p>{APP_NAME} stores only what you give it: your account email and name, the links you save (LinkedIn posts or other web pages), the short link a link was saved from, and the titles, descriptions, notes, tags and collections you create.</p>
         <p>We do not fetch, scrape, or store the content of LinkedIn posts or other pages. When you save a short link (bit.ly, lnkd.in and similar), our server asks the link service where it redirects to and reads only that redirect; the destination page is not requested. On linkedin.com, the browser extension reads only the ID of the post you right-click, and only when you choose Save to Postshelf; it never reads post text. We never ask for your LinkedIn password, never read LinkedIn cookies, and do not use LinkedIn&apos;s private APIs.</p>
         <p>Your library is private to your account. Access is enforced by row-level security in our database, not only by the app.</p>
-        <p>You can delete any post, collection or tag at any time. Account deletion and data export are on the roadmap.</p>
+        <p>If you share a collection, the people you invite, or anyone with its link if you turn the link on, can see the collection&apos;s name and description, your display name, and the links, titles, descriptions, authors, dates and tags of its posts that aren&apos;t archived. Your notes are never shared. You can turn the link off or remove people at any time.</p>
+        <p>You can delete any post, collection or tag at any time, export all your data, and delete your account from Settings.</p>
         <p>{APP_NAME} is an independent product and is not affiliated with, endorsed by, or sponsored by LinkedIn Corporation.</p>
       </div>
     </div>

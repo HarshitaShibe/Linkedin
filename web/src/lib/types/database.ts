@@ -37,6 +37,66 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"collection_invites": {
+                  Row: {
+                    "collection_id": string,"created_at": string,"email": string,"id": string,"owner_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collection_id": string,"created_at"?: string,"email": string,"id"?: string,"owner_id": string
+                  }
+                  Update: {
+                    "collection_id"?: string,"created_at"?: string,"email"?: string,"id"?: string,"owner_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collection_invites_collection_id_owner_id_fkey"
+      columns: ["collection_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "collections"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"collection_members": {
+                  Row: {
+                    "collection_id": string,"created_at": string,"email": string,"owner_id": string,"role": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collection_id": string,"created_at"?: string,"email": string,"owner_id": string,"role"?: string,"user_id": string
+                  }
+                  Update: {
+                    "collection_id"?: string,"created_at"?: string,"email"?: string,"owner_id"?: string,"role"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collection_members_collection_id_owner_id_fkey"
+      columns: ["collection_id","owner_id"]
+isOneToOne: false
+      referencedRelation: "collections"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
+                },"collection_share_links": {
+                  Row: {
+                    "collection_id": string,"created_at": string,"token": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collection_id": string,"created_at"?: string,"token": string,"user_id": string
+                  }
+                  Update: {
+                    "collection_id"?: string,"created_at"?: string,"token"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collection_share_links_collection_id_user_id_fkey"
+      columns: ["collection_id","user_id"]
+isOneToOne: false
+      referencedRelation: "collections"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"collections": {
                   Row: {
                     "color": string,"created_at": string,"description": string | null,"icon": string | null,"id": string,"last_accessed_at": string | null,"name": string,"position": number,"updated_at": string,"user_id": string
@@ -151,6 +211,15 @@ isOneToOne: false
 "_consume_rate_limit":
 { Args: { "p_action": string,"p_limit": number,"p_uid": string,"p_window_seconds": number }; Returns: boolean
                            },
+"_my_confirmed_email":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"_owns_collection":
+{ Args: { "p_collection_id": string }; Returns: boolean
+                           },
+"_shared_collection_payload":
+{ Args: { "p_collection_id": string }; Returns: Json
+                           },
 "api_consume_rate_limit":
 { Args: { "p_action": string,"p_limit": number,"p_token": string,"p_window_seconds": number }; Returns: boolean
                            },
@@ -176,6 +245,31 @@ isOneToOne: false
                            },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"get_public_collection":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"get_shared_collection":
+{ Args: { "p_collection_id": string }; Returns: Json
+                           },
+"invite_to_collection":
+{ Args: { "p_collection_id": string,"p_email": string }; Returns: undefined
+                           },
+"list_shared_with_me":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "collection_id": string,"color": string,"description": string,"icon": string,"joined_at": string,"name": string,"owner_name": string,"post_count": number
+            }[]
+                           },
+"my_collection_invites":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "collection_id": string,"collection_name": string,"created_at": string,"id": string,"owner_name": string
+            }[]
+                           },
+"respond_collection_invite":
+{ Args: { "p_accept": boolean,"p_invite_id": string }; Returns: string
+                           },
+"set_collection_share_link":
+{ Args: { "p_action": string,"p_collection_id": string }; Returns: string
                            },
 "set_post_tags":
 { Args: { "p_post_id": string,"p_tag_ids": (string)[] }; Returns: undefined

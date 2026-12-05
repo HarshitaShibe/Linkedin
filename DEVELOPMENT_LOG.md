@@ -86,3 +86,10 @@ See PROJECT_STATUS.md › Prioritised task list.
 - YouTube embed URLs are converted to watch URLs.
 - Fixed a wrong-post detection bug found by the mock-feed E2E test.
 - Tests: 76 unit, 31 integration, 11 E2E.
+
+## 2026-12-05 (session 2, later): shareable collections
+- Ignored extension-added attributes on `<body>` (Grammarly hydration warning).
+- Designed sharing to leave RLS on `collections`/`saved_posts` untouched: new `collection_share_links`, `collection_invites`, `collection_members` tables, plus SECURITY DEFINER functions that check access and return only the shared fields (D-025).
+- Built the Share dialog, `/s/[token]`, `/shared` and `/shared/[id]`; added `/s/` to the proxy's public paths.
+- First integration run failed on test setup (a bulk insert with mixed columns sends nulls for missing ones); fixed the test. The E2E first failed because the link switch only flips after the server answers; the test now clicks and waits for the link.
+- All suites green: 80 unit, 45 integration, 12 E2E, build.

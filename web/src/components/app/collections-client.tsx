@@ -3,12 +3,13 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FolderPlus, Folder, Pencil, Plus, Trash2 } from "lucide-react";
+import { FolderPlus, Folder, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { CollectionWithCount } from "@/server/queries";
 import type { Tables } from "@/lib/types/database";
 import { deleteCollection } from "@/server/actions/collections";
 import { CollectionFormDialog } from "./collection-form-dialog";
+import { ShareDialog } from "./share-dialog";
 import { useLibrary } from "./library-context";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -69,6 +70,7 @@ export function CollectionsGrid({ collections }: { collections: CollectionWithCo
 export function CollectionHeader({ collection, total }: { collection: Tables<"collections">; total: number }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [alsoDeletePosts, setAlsoDeletePosts] = useState(false);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -101,12 +103,16 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
           <Button variant="ghost" size="icon" onClick={() => setDeleteOpen(true)} aria-label="Delete collection" title="Delete collection">
             <Trash2 className="h-4 w-4" />
           </Button>
+          <Button variant="outline" onClick={() => setShareOpen(true)}>
+            <Share2 className="h-4 w-4" aria-hidden /> Share
+          </Button>
           <Button onClick={() => openNewPost({ collectionId: collection.id })}>
             <Plus className="h-4 w-4" aria-hidden /> Add post
           </Button>
         </div>
       </div>
       <CollectionFormDialog open={editOpen} onClose={() => setEditOpen(false)} collection={collection} />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} collectionId={collection.id} collectionName={collection.name} />
       <ConfirmDialog
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}

@@ -97,3 +97,13 @@ You asked that "Save to Postshelf" appear on every right-click and that a right-
 - **It reads no text and changes nothing**, so it neither scrapes nor modifies LinkedIn's pages (see LinkedIn's extension policy in D-021).
 - **Cost:** the install prompt now says the extension can read and change data on linkedin.com.
 - **If LinkedIn's markup changes,** detection falls back to the page URL, and you can still save by right-clicking the post's timestamp link.
+
+### D-025: Read-only sharing of collections, without widening RLS
+You asked for collections to be shareable. Two ways, both read-only:
+- **Anyone with the link:** `/s/<token>` works signed out. The token is 192 random bits, made in Postgres. The owner can turn the link off, or create a new one (the old one stops working). The page is `noindex` and sends no Referer.
+- **Invite by email:** the invitee signs in with that address (it must be confirmed), opens **Shared with you** and accepts or declines. The owner sees members and pending invites and can remove or cancel them; a member can leave.
+- **What's shared:** collection name and description, the owner's display name, and non-archived posts (link, title, description, author, date, tag names). **Never** notes, archived posts, emails or user IDs.
+- **How it's enforced:** the RLS on `collections` and `saved_posts` is unchanged, so other people still can't read them directly. Shared reads go through SECURITY DEFINER functions (`get_public_collection`, `get_shared_collection`, `list_shared_with_me`) that check access first and return only the shared fields. Links, invites and memberships are written only through owner-checked functions (`set_collection_share_link`, `invite_to_collection`, `respond_collection_invite`). Deletes go through RLS (owner, or the member leaving). Deleting a collection removes all of it (composite FK cascade).
+- **Invitations don't reveal accounts:** inviting an address gives the same answer whether or not it has an account. Limits: 50 people per collection, 30 invites and 30 link changes per hour.
+- **No email is sent yet:** that needs an SMTP provider (still your decision). The owner tells the person to sign in.
+- **Viewer role only, for now.** Editors and the roadmap's Workspaces (Owner/Admin/Editor/Viewer) need posts that don't belong to just one user; that's a bigger schema change, best done together with Workspaces.

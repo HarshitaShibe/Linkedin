@@ -6,9 +6,9 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **76 / 76** passed (12 files) |
-| Integration (RLS, account deletion, API tokens) | `npm run test:integration` | ✅ **31 / 31** passed (2 files) |
-| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **11 / 11** passed (latest run against the dev server on :3000; earlier runs on the production build) |
+| Unit | `npm test` | ✅ **80 / 80** passed (13 files) |
+| Integration (RLS, account deletion, API tokens, sharing) | `npm run test:integration` | ✅ **45 / 45** passed (3 files) |
+| End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **12 / 12** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
@@ -138,3 +138,15 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 - **Not automated:**
   - Clicking the Chrome menu item itself; Playwright can't open native menus.
   - The real LinkedIn markup, which may differ from the mock. Please try it on your feed.
+
+## Session 2, later: shareable collections (D-025)
+- **Integration `sharing.test.ts`** (owner, invitee, outsider and anonymous, through the real API):
+  - Only the owner can create, reset or turn off a link. Enabling twice keeps the link.
+  - The link shows only shared fields: no notes, no archived posts, no posts from other collections, no owner email or ID. Wrong or malformed tokens get nothing. Old links stop working after a reset or when sharing is off.
+  - Link tokens can be read only by the owner and can't be written directly. Sharing never opens `collections` or `saved_posts` to others.
+  - Invites: owner only; email checked and normalised; you can't invite yourself; an address without an account gets the same answer.
+  - Only the invitee sees and answers the invitation, and has no access before accepting. After accepting: that collection only, read-only; members can't add members.
+  - Leave, remove and cancel work; declining gives no access; deleting the collection removes links, invites and members.
+- **Unit `shared-collection.test.ts`:** the payload parser drops unknown fields; share URLs; token format; email normalisation.
+- **E2E `sharing.spec.ts`:** the owner saves a post with a note, turns on the link and invites a second account. Signed out, the link shows the post without the note and has `noindex`. The invitee accepts from Shared with you and sees the read-only view. The link stops working when turned off, and access goes when the owner removes the viewer.
+- **Not automated:** invitation emails (none are sent yet).

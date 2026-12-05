@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, LogOut, Menu, Plus, Search, Settings, Star, X } from "lucide-react";
+import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, LogOut, Menu, Plus, Search, Settings, Star, Users, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { ColorDot, Kbd } from "@/components/ui/misc";
@@ -182,6 +182,7 @@ function SidebarInner({ user }: { user: ShellUser }) {
           <NavLink href="/posts?favorites=1" icon={<Star className="h-4 w-4" />} label="Favorites" active={isPosts && fav} />
           <NavLink href="/posts?archived=1" icon={<Archive className="h-4 w-4" />} label="Archive" active={isPosts && arch} />
           <NavLink href="/tags" icon={<Hash className="h-4 w-4" />} label="Tags" active={pathname === "/tags"} />
+          <NavLink href="/shared" icon={<Users className="h-4 w-4" />} label="Shared with you" active={pathname.startsWith("/shared")} />
         </div>
 
         <div>
