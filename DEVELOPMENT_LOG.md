@@ -122,3 +122,8 @@ See PROJECT_STATUS.md › Prioritised task list.
   - Undoing a bulk move didn't return posts to the inbox (fixed: the undo snapshot records inbox membership).
   - A workspace privacy notice was hidden behind "More details" (fixed).
   - The native `<dialog>` stole focus from `autoFocus` fields in every dialog (fixed centrally with `data-autofocus`).
+
+## 2026-12-06: Pinned collections
+- Added a `collection_pins` table with RLS, `setCollectionPinned`, pins loaded with collections, a pin toggle on cards and the collection page, and a Pinned section on the Overview.
+- Tests: 5 integration tests and an extended E2E spec.
+- The disk filled up during an E2E run. I cleared the dev server's own cache and restarted it.

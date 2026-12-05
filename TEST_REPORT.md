@@ -7,7 +7,7 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
 | Unit | `npm test` | ✅ **102 / 102** passed (17 files) |
-| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times) | `npm run test:integration` | ✅ **73 / 73** passed (7 files) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins) | `npm run test:integration` | ✅ **78 / 78** passed (8 files) |
 | End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **16 / 16** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
@@ -225,3 +225,14 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 - **Existing E2E specs updated:** optional fields are opened via "More details" first; notes on the post page are a field (`toHaveValue`); the Share button uses an exact name (the new "Shared with…" badge is also a button).
 - **Manual checks in the browser (local, demo account from `web/scripts/seed-demo.mjs`):** every fix above, at 1280 × 800 and 375 × 812.
 - **Not run locally:** the production build. Drive C: has about 160 MB free, and a build needs more. Typecheck and lint pass locally; CI runs the build.
+
+## Pinned collections (D-030)
+- **Integration `pins.test.ts`:**
+  - Pin and unpin your own collection.
+  - You can't pin a collection you can't see, or pin on someone else's behalf (42501).
+  - A workspace viewer can pin a team collection; the owner can't see or remove that pin.
+  - Deleting the collection removes its pins.
+  - The limit is 50 (23514).
+- **E2E `ux.spec.ts` (extended):** pin from the collection card; it appears under "Pinned collections" on the Overview; unpin from the collection page; the Overview hint comes back.
+- **Manual check in the browser:** a pinned collection moves to the top of the sidebar with a pin marker and appears on the Overview.
+- **Environment:** a run hit `ENOSPC` because drive C: was full. I cleared the dev server's regenerable cache (`web/.next/dev/cache`, 454 MB), restarted the dev server and reran: all passed.

@@ -3,11 +3,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FolderPlus, Folder, Globe, Lock, Pencil, Plus, Share2, Trash2, Users } from "lucide-react";
+import { FolderPlus, Folder, Globe, Lock, Pencil, Pin, PinOff, Plus, Share2, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { CollectionSharing, CollectionWithCount } from "@/server/queries";
 import type { Tables } from "@/lib/types/database";
-import { deleteCollection } from "@/lib/actions/collections";
+import { deleteCollection, setCollectionPinned } from "@/lib/actions/collections";
 import { CollectionFormDialog } from "./collection-form-dialog";
 import { ShareDialog } from "./share-dialog";
 import { useLibrary } from "./library-context";
@@ -52,7 +52,8 @@ export function CollectionsGrid({ collections }: { collections: CollectionWithCo
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {collections.map((c) => (
-        <Link key={c.id} href={`/collections/${c.id}`} className="group relative overflow-hidden rounded-xl border border-border bg-surface p-4 shadow-sm transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md">
+        <div key={c.id} className="relative">
+        <Link href={`/collections/${c.id}`} className="group relative block h-full overflow-hidden rounded-xl border border-border bg-surface p-4 pr-11 shadow-sm transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md">
           <span aria-hidden className={cn("absolute inset-x-0 top-0 h-0.5 opacity-70", COLOR_DOT[asColor(c.color)])} />
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 text-lg">{c.icon || <ColorDot color={c.color} className="h-3 w-3" />}</span>
@@ -67,8 +68,52 @@ export function CollectionsGrid({ collections }: { collections: CollectionWithCo
           {c.description && <p className="mt-3 line-clamp-2 text-[13px] text-muted">{c.description}</p>}
           <p className="mt-3 text-xs text-faint">{c.last_accessed_at ? `Opened ${timeAgo(c.last_accessed_at)}` : `Created ${timeAgo(c.created_at)}`}</p>
         </Link>
+        <PinButton collectionId={c.id} name={c.name} pinned={Boolean(c.pinned_at)} className="absolute right-2.5 top-2.5" />
+        </div>
       ))}
     </div>
+  );
+}
+
+/** Pin for yourself: pinned collections come first on the Overview, in the sidebar and here. */
+export function PinButton({ collectionId, name, pinned, className, withLabel = false }: { collectionId: string; name: string; pinned: boolean; className?: string; withLabel?: boolean }) {
+  const [optimistic, setOptimistic] = useState<boolean | null>(null);
+  const [pending, startTransition] = useTransition();
+  const router = useRouter();
+  const on = optimistic ?? pinned;
+
+  function toggle() {
+    const next = !on;
+    setOptimistic(next);
+    startTransition(async () => {
+      const res = await setCollectionPinned(collectionId, next);
+      if (!res.ok) {
+        setOptimistic(null);
+        return void toast.error(res.error);
+      }
+      toast.success(next ? `Pinned ${name}` : `Unpinned ${name}`);
+      router.refresh();
+    });
+  }
+
+  const label = on ? `Unpin ${name}` : `Pin ${name}`;
+  return withLabel ? (
+    <Button variant="outline" onClick={toggle} disabled={pending} aria-pressed={on} aria-label={label}>
+      {on ? <PinOff className="h-4 w-4" aria-hidden /> : <Pin className="h-4 w-4" aria-hidden />}
+      {on ? "Unpin" : "Pin"}
+    </Button>
+  ) : (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={pending}
+      aria-pressed={on}
+      aria-label={label}
+      title={on ? "Unpin" : "Pin to the top"}
+      className={cn("rounded-md p-1.5 transition-colors hover:bg-surface-2", on ? "text-fg" : "text-faint hover:text-fg", className)}
+    >
+      <Pin className={cn("h-4 w-4", on && "rotate-45 fill-current")} aria-hidden />
+    </button>
   );
 }
 
@@ -102,7 +147,7 @@ export function SharingBadge({ sharing, compact = false }: { sharing: Collection
   );
 }
 
-export function CollectionHeader({ collection, total }: { collection: Tables<"collections"> & { sharing?: CollectionSharing | null }; total: number }) {
+export function CollectionHeader({ collection, total }: { collection: Tables<"collections"> & { sharing?: CollectionSharing | null; pinned_at?: string | null }; total: number }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -137,8 +182,11 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
             )}
           </div>
         </div>
-        {space.canEdit && (
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {/* Anyone who can see the collection can pin it for themselves. */}
+          <PinButton collectionId={collection.id} name={collection.name} pinned={Boolean(collection.pinned_at)} withLabel />
+          {space.canEdit && (
+          <>
           <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)} aria-label="Edit collection" title="Edit collection">
             <Pencil className="h-4 w-4" />
           </Button>
@@ -154,8 +202,9 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
           <Button onClick={() => openNewPost({ collectionId: collection.id })}>
             <Plus className="h-4 w-4" aria-hidden /> Add post
           </Button>
+          </>
+          )}
         </div>
-        )}
       </div>
       <CollectionFormDialog open={editOpen} onClose={() => setEditOpen(false)} collection={collection} />
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} collectionId={collection.id} collectionName={collection.name} />

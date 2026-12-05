@@ -167,3 +167,17 @@ Target audience: LinkedIn power users. The journey: Save → Organise → Retrie
 - **Quick Save stays short:** Link, Title, Collection and Tags. Everything else is behind "More details". Privacy notices are never hidden there.
 - **Sharing status is shown, not just enforced.**
 - Not done: pinned collections (would need a schema change), tablet sidebar. Both are logged in the audit and need your go-ahead.
+
+### D-030: Pinned collections are personal
+- **Storage:** pins live in their own table, `collection_pins (user_id, collection_id, pinned_at)`, not as a flag on the collection.
+  - Pinning a team-workspace collection changes only your view.
+  - Viewers can pin too, because it's a preference, not an edit.
+- **RLS rules:**
+  - You see, add and remove only your own pins.
+  - You can pin only a collection that's visible to you under your own RLS.
+  - At most 50 pins (trigger).
+  - Pins disappear when the collection or the account is deleted.
+- **Where pins show:**
+  - Pinned collections come first (newest pin first) in the sidebar, with a pin marker, and on the Collections page.
+  - The Overview has a "Pinned collections" row; Recent collections leaves those out.
+  - You pin from the pin icon on a collection card or the Pin button on its page.

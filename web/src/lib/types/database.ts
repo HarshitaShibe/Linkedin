@@ -77,6 +77,26 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"collection_pins": {
+                  Row: {
+                    "collection_id": string,"pinned_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "collection_id": string,"pinned_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "collection_id"?: string,"pinned_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "collection_pins_collection_id_fkey"
+      columns: ["collection_id"]
+isOneToOne: false
+      referencedRelation: "collections"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"collection_share_links": {
                   Row: {
                     "collection_id": string,"created_at": string,"token": string,"user_id": string

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getCurrentSpace } from "@/server/workspace";
 import Link from "next/link";
-import { ArrowRight, Archive, BookOpen, Folder, Hash, Inbox, Star } from "lucide-react";
+import { ArrowRight, Archive, BookOpen, Folder, Hash, Inbox, Pin, Star } from "lucide-react";
 import { getDashboardData } from "@/server/queries";
 import { requireUser } from "@/server/auth";
 import { getProfile } from "@/server/queries";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const user = await requireUser();
-  const [{ stats, recent, favorites, collections, continueReading, inboxCount }, profile, sp, space] = await Promise.all([getDashboardData(), getProfile(user.id), searchParams, getCurrentSpace()]);
+  const [{ stats, recent, favorites, collections, pinned, continueReading, inboxCount }, profile, sp, space] = await Promise.all([getDashboardData(), getProfile(user.id), searchParams, getCurrentSpace()]);
   const firstName = profile?.display_name?.split(" ")[0];
 
   const statCards = [
@@ -74,6 +74,31 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         </Link>
       )}
 
+      {pinned.length > 0 && (
+        <section aria-labelledby="pinned-heading">
+          <SectionHeader id="pinned-heading" title="Pinned collections" href="/collections" />
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {pinned.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/collections/${c.id}`}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-sm transition-colors hover:border-border-strong"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-2 text-base">
+                    {c.icon || <ColorDot color={c.color} className="h-2.5 w-2.5" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-medium">{c.name}</span>
+                    <span className="block text-xs text-faint">{pluralize(c.post_count, "post")}</span>
+                  </span>
+                  <Pin className="h-3.5 w-3.5 shrink-0 rotate-45 text-faint" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
         <section aria-labelledby="recent-heading">
           <SectionHeader id="recent-heading" title="Recently saved" href="/posts" />
@@ -114,7 +139,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
           <section aria-labelledby="collections-heading">
             <SectionHeader id="collections-heading" title="Recent collections" href="/collections" />
             {collections.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border-strong p-4 text-[13px] text-muted">Collections group related posts. Create one from the sidebar.</p>
+              <p className="rounded-xl border border-dashed border-border-strong p-4 text-[13px] text-muted">
+                {pinned.length ? "All your collections are pinned above." : "Collections group related posts. Create one from the sidebar."}
+              </p>
             ) : (
               <ul className="space-y-1">
                 {collections.map((c) => (
@@ -132,6 +159,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
                   </li>
                 ))}
               </ul>
+            )}
+            {pinned.length === 0 && collections.length > 0 && (
+              <p className="mt-2 px-2 text-xs text-faint">Tip: pin a collection from its page to keep it at the top.</p>
             )}
           </section>
 

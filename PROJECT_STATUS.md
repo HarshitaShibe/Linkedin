@@ -10,10 +10,10 @@ _Last updated: 2026-12-05 (session 2)_
 |---|---|
 | Does the app run locally? | ✅ `npx supabase start`, then `cd web; npm run dev` (also `npm run build && npm start`) |
 | Is authentication working? | ✅ Sign-up, sign-in, sign-out, protected routes and password reset (email link through Mailpit) are all E2E-tested. Google OAuth is implemented but **needs your Google credentials to test** |
-| Are migrations applied correctly? | ✅ 11 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
-| Are RLS policies tested? | ✅ 73 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces) |
+| Are migrations applied correctly? | ✅ 12 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
+| Are RLS policies tested? | ✅ 78 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 102 unit · 73 integration · 16 E2E · typecheck · lint · build (CI) |
+| Are tests passing? | ✅ 102 unit · 78 integration · 16 E2E · typecheck · lint · build (CI) |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
@@ -143,4 +143,8 @@ _Last updated: 2026-12-05 (session 2)_
   4. The Overview shows the inbox prompt and Continue reading. Every dialog focuses the right field. Quick Save is paste + Enter, with optional fields behind "More details".
   5. Collections show Private or Shared status; there's a new Recently updated sort.
 - **Local demo library for testing:** `node web/scripts/seed-demo.mjs`. It runs only against a local Supabase; the sign-in details are in the script.
-- **Proposed, not started (need your OK):** pinned collections on the Overview (a schema change); the sidebar on tablet widths.
+- **Proposed, not started (need your OK):** the sidebar on tablet widths.
+
+### Pinned collections (D-030)
+- Pin a collection from its card or its page. Pins are personal (also in team workspaces, where viewers can pin too).
+- Pinned collections come first in the sidebar and on the Collections page, and have their own row on the Overview.

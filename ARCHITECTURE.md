@@ -190,3 +190,8 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - Notes autosave: `components/app/notes-editor.tsx` → `setNotes(id, notes)`.
 - `saved_posts.updated_at` is maintained by `_saved_posts_updated_at()`, which ignores bookkeeping columns. `search_posts` accepts `p_sort = 'updated'`.
 - Collection sharing status: `listCollections` and `getCollection` embed share-link existence and member/invite counts (never the token) as `sharing`.
+
+## Pinned collections (D-030)
+- `collection_pins` is per user. `listCollections` and `getCollection` embed `collection_pins(pinned_at)`; RLS returns only your row. `pinnedFirst()` orders pinned collections first.
+- The Overview loads pins with `collection_pins!inner`.
+- Pin and unpin go through `setCollectionPinned(id, pinned)` (server action) and `PinButton` (UI).

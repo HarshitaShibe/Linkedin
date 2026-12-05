@@ -19,7 +19,16 @@ export type PostWithRelations = Tables<"saved_posts"> & {
 
 /** Who can see a personal collection besides you (null for workspace collections, shared by membership). */
 export type CollectionSharing = { link: boolean; people: number; pending: number };
-export type CollectionWithCount = Tables<"collections"> & { post_count: number; sharing?: CollectionSharing | null };
+export type CollectionWithCount = Tables<"collections"> & { post_count: number; sharing?: CollectionSharing | null; pinned_at?: string | null };
+
+/** Your own pin (RLS returns only your row), newest pins first, then the library's order. */
+function pinnedAt(c: { collection_pins?: { pinned_at: string }[] | null }): string | null {
+  return c.collection_pins?.[0]?.pinned_at ?? null;
+}
+export function pinnedFirst<T extends { pinned_at?: string | null }>(list: T[]): T[] {
+  const pinned = list.filter((c) => c.pinned_at).sort((a, b) => b.pinned_at!.localeCompare(a.pinned_at!));
+  return [...pinned, ...list.filter((c) => !c.pinned_at)];
+}
 
 const SHARING_SELECT = "collection_share_links(collection_id), collection_members(count), collection_invites(count)";
 
@@ -137,7 +146,7 @@ export async function getPost(id: string): Promise<PostWithRelations | null> {
 
 export async function listCollections(): Promise<CollectionWithCount[]> {
   const supabase = await createClient();
-  const { data, error } = await inSpace(supabase.from("collections").select(`*, saved_posts(count), ${SHARING_SELECT}`), await getCurrentSpace())
+  const { data, error } = await inSpace(supabase.from("collections").select(`*, saved_posts(count), collection_pins(pinned_at), ${SHARING_SELECT}`), await getCurrentSpace())
     .eq("saved_posts.is_archived", false)
     .order("position", { ascending: true })
     .order("name", { ascending: true });
@@ -145,27 +154,29 @@ export async function listCollections(): Promise<CollectionWithCount[]> {
     logger.error("collections.list_failed", error);
     throw new DataError("Could not load collections.", error);
   }
-  return (data ?? []).map((c) => {
-    const { saved_posts, collection_share_links, collection_members, collection_invites, ...rest } = c as typeof c &
-      RawSharing & { saved_posts: { count: number }[] };
+  return pinnedFirst((data ?? []).map((c) => {
+    const { saved_posts, collection_share_links, collection_members, collection_invites, collection_pins, ...rest } = c as typeof c &
+      RawSharing & { saved_posts: { count: number }[]; collection_pins: { pinned_at: string }[] | null };
     return {
       ...rest,
       post_count: saved_posts?.[0]?.count ?? 0,
+      pinned_at: pinnedAt({ collection_pins }),
       sharing: shapeSharing({ workspace_id: rest.workspace_id, collection_share_links, collection_members, collection_invites }),
     };
-  });
+  }));
 }
 
 export async function getCollection(id: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("collections").select(`*, ${SHARING_SELECT}`).eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("collections").select(`*, collection_pins(pinned_at), ${SHARING_SELECT}`).eq("id", id).maybeSingle();
   if (error) {
     logger.error("collections.get_failed", error);
     throw new DataError("Could not load collection.", error);
   }
   if (!data) return null;
-  const { collection_share_links, collection_members, collection_invites, ...rest } = data as typeof data & RawSharing;
-  return { ...rest, sharing: shapeSharing({ workspace_id: rest.workspace_id, collection_share_links, collection_members, collection_invites }) };
+  const { collection_share_links, collection_members, collection_invites, collection_pins, ...rest } = data as typeof data &
+    RawSharing & { collection_pins: { pinned_at: string }[] | null };
+  return { ...rest, pinned_at: pinnedAt({ collection_pins }), sharing: shapeSharing({ workspace_id: rest.workspace_id, collection_share_links, collection_members, collection_invites }) };
 }
 
 export async function listTags(): Promise<TagWithCount[]> {
@@ -185,7 +196,7 @@ export async function listTags(): Promise<TagWithCount[]> {
 export async function getDashboardData() {
   const supabase = await createClient();
   const space = await getCurrentSpace();
-  const [stats, recent, favorites, collections, opened, inbox] = await Promise.all([
+  const [stats, recent, favorites, collections, opened, inbox, pins] = await Promise.all([
     supabase.rpc("dashboard_stats", space.id ? { p_workspace_id: space.id } : {}),
     inSpace(supabase.from("saved_posts").select(POST_SELECT), space)
       .eq("is_archived", false)
@@ -200,7 +211,7 @@ export async function getDashboardData() {
       .eq("saved_posts.is_archived", false)
       .order("last_accessed_at", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(12),
     // "Continue reading": originals you opened recently.
     inSpace(supabase.from("saved_posts").select("id,title,url,author_name,last_opened_at"), space)
       .eq("is_archived", false)
@@ -208,8 +219,12 @@ export async function getDashboardData() {
       .order("last_opened_at", { ascending: false })
       .limit(4),
     inSpace(supabase.from("saved_posts").select("id", { count: "exact", head: true }), space).eq("in_inbox", true),
+    // Your pins in this library (RLS returns only your own pin rows).
+    inSpace(supabase.from("collections").select("*, saved_posts(count), collection_pins!inner(pinned_at)"), space)
+      .eq("saved_posts.is_archived", false)
+      .limit(12),
   ]);
-  for (const r of [stats, recent, favorites, collections, opened, inbox]) {
+  for (const r of [stats, recent, favorites, collections, opened, inbox, pins]) {
     if (r.error) {
       logger.error("dashboard.load_failed", r.error);
       throw new DataError("Could not load dashboard.", r.error);
@@ -228,10 +243,19 @@ export async function getDashboardData() {
     continueReading: (opened.data ?? []) as { id: string; title: string; url: string; author_name: string | null; last_opened_at: string }[],
     recent: ((recent.data ?? []) as unknown as RawPost[]).map(shapePost),
     favorites: ((favorites.data ?? []) as unknown as RawPost[]).map(shapePost),
-    collections: (collections.data ?? []).map((c) => {
-      const { saved_posts, ...rest } = c as typeof c & { saved_posts: { count: number }[] };
-      return { ...rest, post_count: saved_posts?.[0]?.count ?? 0 } as CollectionWithCount;
-    }),
+    pinned: pinnedFirst(
+      (pins.data ?? []).map((c) => {
+        const { saved_posts, collection_pins, ...rest } = c as typeof c & { saved_posts: { count: number }[]; collection_pins: { pinned_at: string }[] };
+        return { ...rest, post_count: saved_posts?.[0]?.count ?? 0, pinned_at: pinnedAt({ collection_pins }) } as CollectionWithCount;
+      }),
+    ),
+    collections: (collections.data ?? [])
+      .filter((c) => !(pins.data ?? []).some((p) => p.id === c.id))
+      .slice(0, 6)
+      .map((c) => {
+        const { saved_posts, ...rest } = c as typeof c & { saved_posts: { count: number }[] };
+        return { ...rest, post_count: saved_posts?.[0]?.count ?? 0 } as CollectionWithCount;
+      }),
   };
 }
 

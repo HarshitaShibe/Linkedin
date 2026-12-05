@@ -103,3 +103,28 @@ export async function touchCollection(id: string): Promise<void> {
   const { error } = await supabase.from("collections").update({ last_accessed_at: new Date().toISOString() }).eq("id", id);
   if (error) logger.warn("collections.touch_failed", { code: error.code });
 }
+
+/**
+ * Pin or unpin a collection for yourself (shown first on the Overview and in
+ * the sidebar). Viewers can pin too: a pin changes nobody else's view.
+ */
+export async function setCollectionPinned(id: string, pinned: boolean): Promise<ActionResult<{ id: string; pinned: boolean }>> {
+  const user = await getSessionUser();
+  if (!user) return fail("You're signed out. Sign in again.", { code: "unauthorized" });
+  if (!idSchema.safeParse(id).success || typeof pinned !== "boolean") return fail("Invalid collection.", { code: "validation" });
+  const supabase = await createClient();
+  if (!(await consumeRateLimit(supabase, "collection.write"))) {
+    return fail("Too many changes at once. Wait a minute and try again.", { code: "rate_limited" });
+  }
+  const { error } = pinned
+    ? await supabase.from("collection_pins").upsert({ user_id: user.id, collection_id: id }, { onConflict: "user_id,collection_id", ignoreDuplicates: true })
+    : await supabase.from("collection_pins").delete().eq("collection_id", id).eq("user_id", user.id);
+  if (error) {
+    if (error.code === "23514") return fail("You can pin up to 50 collections. Unpin one first.", { code: "validation" });
+    if (error.code === "42501" || error.code === "23503") return fail("Collection not found.", { code: "not_found" });
+    logger.error("collections.pin_failed", error, { userId: user.id });
+    return fail("Could not update the pin.", { code: "server" });
+  }
+  revalidatePath("/", "layout");
+  return ok({ id, pinned }, pinned ? "Pinned" : "Unpinned");
+}

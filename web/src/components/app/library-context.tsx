@@ -22,7 +22,7 @@ export interface WorkspaceOption {
   role: WorkspaceRole;
 }
 
-export type CollectionOption = Pick<CollectionWithCount, "id" | "name" | "color" | "icon" | "post_count">;
+export type CollectionOption = Pick<CollectionWithCount, "id" | "name" | "color" | "icon" | "post_count"> & { pinned?: boolean };
 
 interface LibraryContextValue {
   collections: CollectionOption[];

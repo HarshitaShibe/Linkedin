@@ -82,7 +82,7 @@
   - The sort menu gains "Recently updated".
 
 ## Smaller findings (logged, not in the top five)
-- Pinned collections (requested for the Overview) don't exist yet. Collections can already be reordered; pinning would need a schema change. **Proposed, not started.**
+- Pinned collections (requested for the Overview): **done (2026-12-06), see D-030.**
 - The post detail's metadata box can't show source metadata beyond what the user typed. This is by design: we don't scrape.
 - The Tags page and the filter bar use the same tag colours, but the sidebar doesn't list tags. That's acceptable; the Tags page exists.
 - Tablet (768 px) uses the mobile drawer layout. It's usable, but there's space for the sidebar. Low priority.

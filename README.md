@@ -24,6 +24,7 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 - **Collections:** create / rename / recolor / icon / describe / delete (keep or delete posts), move posts between collections, collection-scoped search, recently-accessed collections.
 - **Share collections (read-only):** turn on "Anyone with the link" (works signed out; can be reset or turned off), or invite people by email; they accept under **Shared with you**. Private notes and archived posts are never shared.
 - **Smart Inbox:** posts saved without a collection wait in the Inbox, with suggested collections and tags based on how you organised similar posts (same author, same website, matching words), each with its reason. File in one click, undo, or mark done.
+- **Pinned collections:** pin the collections you use most; they stay at the top of the sidebar and the Overview (pins are personal, even in team workspaces).
 - **Advanced search:** operators like `author:"Jane Doe"`, `tag:ai`, `site:arxiv.org`, `in:"Growth ideas"`, `is:favorite`, `has:notes`, `after:2026-01-01`, `"exact phrase"` and `-exclude`; ranked results with stemming, highlighted matches (including in your notes), removable chips and an Advanced form.
 - **Workspaces:** shared libraries for research, projects or teams, with their own collections, posts and tags. Invite people as admin, editor or viewer; switch libraries from the sidebar. Your personal library stays private.
 - **Tags:** create inline while saving, rename, recolor, delete, filter by tag.

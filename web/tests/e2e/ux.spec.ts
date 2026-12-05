@@ -128,4 +128,17 @@ test("Postshelf UX: save, organise, retrieve, recover", async ({ page, context }
   await expect(page.getByText("Shared with anyone with the link")).toBeVisible();
   await page.goto("/collections");
   await expect(page.getByRole("link", { name: /Research.*Shared with anyone with the link/ })).toBeVisible();
+
+  // Pinned collections: pin from the card, see it first on the Overview, unpin from its page.
+  await page.getByRole("button", { name: "Pin Research" }).click();
+  await expect(page.getByText("Pinned Research")).toBeVisible();
+  await page.goto("/dashboard");
+  const pinned = page.getByRole("region", { name: "Pinned collections" });
+  await expect(pinned.getByRole("link", { name: /Research/ })).toBeVisible();
+  await pinned.getByRole("link", { name: /Research/ }).click();
+  await page.getByRole("button", { name: "Unpin Research" }).click();
+  await expect(page.getByText("Unpinned Research")).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(page.getByRole("region", { name: "Pinned collections" })).toHaveCount(0);
+  await expect(page.getByText("Tip: pin a collection")).toBeVisible();
 });

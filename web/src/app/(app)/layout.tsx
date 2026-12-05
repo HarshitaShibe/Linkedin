@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       : { id: current.id, name: current.name, kind: current.kind, role: current.role, canEdit: current.canEdit, canManage: current.canManage };
   return (
     <LibraryProvider
-      collections={collections.map(({ id, name, color, icon, post_count }) => ({ id, name, color, icon, post_count }))}
+      collections={collections.map(({ id, name, color, icon, post_count, pinned_at }) => ({ id, name, color, icon, post_count, pinned: Boolean(pinned_at) }))}
       tags={tags.map(({ id, name, color }) => ({ id, name, color }))}
       space={space}
       workspaces={workspaces}

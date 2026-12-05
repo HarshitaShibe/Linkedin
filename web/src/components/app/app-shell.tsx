@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, Library, LogOut, Menu, Plus, Search, Settings, Star, Users, UsersRound, X } from "lucide-react";
+import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, Library, LogOut, Menu, Pin, Plus, Search, Settings, Star, Users, UsersRound, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { ColorDot, Kbd } from "@/components/ui/misc";
@@ -162,7 +162,7 @@ function GlobalSearch() {
   );
 }
 
-function NavLink({ href, icon, label, count, active }: { href: string; icon: ReactNode; label: string; count?: number; active: boolean }) {
+function NavLink({ href, icon, label, count, active, pinned }: { href: string; icon: ReactNode; label: string; count?: number; active: boolean; pinned?: boolean }) {
   return (
     <Link
       href={href}
@@ -174,6 +174,12 @@ function NavLink({ href, icon, label, count, active }: { href: string; icon: Rea
     >
       <span className={cn("text-faint group-hover:text-muted", active && "text-fg")}>{icon}</span>
       <span className="truncate">{label}</span>
+      {pinned && (
+        <>
+          <Pin className="h-3 w-3 shrink-0 rotate-45 text-faint" aria-hidden />
+          <span className="sr-only">(pinned)</span>
+        </>
+      )}
       {count !== undefined && count > 0 && <span className="ml-auto text-xs tabular-nums text-faint">{count}</span>}
     </Link>
   );
@@ -242,6 +248,7 @@ function SidebarInner({ user }: { user: ShellUser }) {
                 icon={c.icon ? <span className="inline-flex w-4 justify-center text-[13px] leading-none">{c.icon}</span> : <span className="inline-flex w-4 justify-center"><ColorDot color={c.color} /></span>}
                 label={c.name}
                 count={c.post_count}
+                pinned={c.pinned}
                 active={pathname === `/collections/${c.id}`}
               />
             ))}
