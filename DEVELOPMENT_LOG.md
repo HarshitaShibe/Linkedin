@@ -54,7 +54,7 @@ See PROJECT_STATUS.md › Prioritised task list.
 - `extension/**` (manifest, background, popup, api client, config, icons, README)
 
 ### Tests executed
-Typecheck, lint, 38 unit, 29 integration, production build, 9/9 E2E against `next start` (see TEST_REPORT.md).
+Typecheck, lint, 38 unit, 29 integration, production build, 9/9 E2E against `next start` (see TEST_REPORT.md). Pushed to GitHub (HarshitaShibe/Linkedin), and the first CI run passed: both jobs, including the extension E2E on Linux.
 
 ### Issues hit
 - Docker Desktop stale sockets again at session start (same fix as session 1).

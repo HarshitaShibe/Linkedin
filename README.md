@@ -1,5 +1,7 @@
 # Postshelf — LinkedIn Post Organizer
 
+[![CI](https://github.com/HarshitaShibe/Linkedin/actions/workflows/ci.yml/badge.svg)](https://github.com/HarshitaShibe/Linkedin/actions/workflows/ci.yml)
+
 > **Your knowledge, organised.** Save the LinkedIn posts worth keeping, file them into collections, tag them, add your own notes — and actually find them again.
 
 *"Postshelf" is a working name — see [DECISIONS.md › D-010](DECISIONS.md).*

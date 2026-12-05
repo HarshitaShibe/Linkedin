@@ -58,7 +58,7 @@ Follow [extension/README.md › Before publishing](extension/README.md#before-pu
 
 ## Deployment checklist
 
-- [ ] CI green on `main` (typecheck, lint, unit, build, RLS integration, E2E)
+- [x] CI green on `main` (typecheck, lint, unit, build, RLS integration, E2E)
 - [ ] `npx supabase db push` succeeded; `npx supabase migration list` shows local = remote
 - [ ] Env vars set in Vercel for Production
 - [ ] Supabase Site URL + redirect URLs set to the production domain

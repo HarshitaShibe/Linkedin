@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-05 (session 2)_
 
-**Overall:** Phases 1–3 are **implemented and tested locally**: the web app, the token API and the Chrome/Edge MV3 extension. Not deployed. CI is written but has not run yet (no GitHub remote).
+**Overall:** Phases 1–3 are **implemented and tested locally**: the web app, the token API and the Chrome/Edge MV3 extension. Not deployed. Code is on GitHub (https://github.com/HarshitaShibe/Linkedin, **public**); CI is green ([first run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)).
 
 ## Nightly review: quick answers
 
@@ -13,7 +13,7 @@ _Last updated: 2026-12-05 (session 2)_
 | Are migrations applied correctly? | ✅ 4 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
 | Are RLS policies tested? | ✅ 29 integration tests with real users through the real API (RLS, account deletion, API tokens) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 38 unit · 29 integration · 9 E2E (on the production build) · typecheck · lint · build |
+| Are tests passing? | ✅ 38 unit · 29 integration · 9 E2E (on the production build) · typecheck · lint · build, both locally and in GitHub Actions |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
@@ -67,16 +67,15 @@ _Last updated: 2026-12-05 (session 2)_
 
 **UX** — [x] light/dark/system · [x] responsive + mobile drawer · [x] skeletons · [x] empty states · [x] toasts · [x] accessible dialogs/forms · [x] error boundaries · [x] 404
 
-**Engineering** — [x] zod validation · [x] server-side authorization · [x] rate limiting · [x] structured logging · [x] migrations · [x] unit/integration/E2E tests · [x] CI workflow (written, **not yet run on GitHub**) · [x] security headers · [x] CSP · [ ] error monitoring
+**Engineering** — [x] zod validation · [x] server-side authorization · [x] rate limiting · [x] structured logging · [x] migrations · [x] unit/integration/E2E tests · [x] CI on GitHub Actions (green) · [x] security headers · [x] CSP · [ ] error monitoring
 
 ## Prioritised task list (next)
 
-1. **Push to GitHub** so CI runs (needs your repo; see below).
-2. Deploy to Vercel + Supabase (after your go-ahead), then point the extension at the production origin (`extension/README.md` → "Before publishing").
-3. Bulk actions (multi-select move/tag/archive/delete).
-4. "All of these tags" filter mode; collection drag-to-reorder.
-5. Accessibility checks (axe) in E2E; Firefox/WebKit runs.
-6. Error monitoring (e.g. Sentry) once deployed. It needs an account, so it waits for your OK.
+1. Deploy to Vercel + Supabase (after your go-ahead), then point the extension at the production origin (`extension/README.md` → "Before publishing").
+2. Bulk actions (multi-select move/tag/archive/delete).
+3. "All of these tags" filter mode; collection drag-to-reorder.
+4. Accessibility checks (axe) in E2E; Firefox/WebKit runs.
+5. Error monitoring (e.g. Sentry) once deployed. It needs an account, so it waits for your OK.
 
 ## Known issues / limitations
 
@@ -92,7 +91,7 @@ _Last updated: 2026-12-05 (session 2)_
 ## Decisions / credentials needed from you
 
 1. **Product name & domain**: "LinkedIn" can't be in a product name (trademark). The working name is "Postshelf"; change it in `web/src/lib/site.ts` and `extension/manifest.json`. (D-010)
-2. **GitHub repository**: create an empty repo (private recommended) and send me its URL. I'll push it, and CI will run.
+2. ~~GitHub repository~~ ✅ Done: pushed to HarshitaShibe/Linkedin. Note that the repo is **public**; nothing secret is in it. If you'd rather keep it private, switch it in GitHub → Settings → Danger Zone. CI still runs on private repos (free minutes apply).
 3. **Google OAuth**: a Google Cloud OAuth client (ID + secret), so I can test Google sign-in.
 4. **Deployment go-ahead**: Supabase + Vercel projects (free tiers are fine). I won't create accounts or deploy without your explicit approval.
 5. **Email sending**: an SMTP provider for production auth emails (the free tiers of Resend or Postmark are fine).

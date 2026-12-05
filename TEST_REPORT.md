@@ -11,7 +11,7 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 | End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **9 / 9** passed (production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
-| CI on GitHub | `.github/workflows/ci.yml` | ⏳ not run yet (no remote) |
+| CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
 
 ## What is covered
 
@@ -68,7 +68,6 @@ _Last run: 2026-12-05 (session 2), Windows 11, Node 22.17, local Supabase (Postg
 
 - Google OAuth (needs credentials).
 - Extension toolbar click reading the active tab URL (E2E uses the `?url=` path the context menu uses).
-- CI on GitHub (no remote yet); the extension spec has not run on Linux bundled Chromium yet.
 - Pagination beyond 30 posts, custom-order move up/down, bulk scenarios.
 - Cross-browser (Firefox/WebKit) and automated accessibility audit (axe).
 - Load/performance testing.
