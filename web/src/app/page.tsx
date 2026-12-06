@@ -2,7 +2,7 @@ import Link from "next/link";
 import { FolderOpen, Hash, Lock, Search, Star, Zap } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { buttonClasses } from "@/components/ui/button";
-import { APP_NAME } from "@/lib/site";
+import { APP_NAME, APP_TAGLINE } from "@/lib/site";
 
 const FEATURES = [
   { icon: FolderOpen, title: "Collections", body: "File posts into collections like “Hiring” or “Growth ideas” — and move them any time." },
@@ -36,7 +36,7 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
           <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-muted shadow-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-success" /> Free during beta
           </p>
-          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">Your knowledge, organised.</h1>
+          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">{APP_TAGLINE}</h1>
           <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-muted">
             Save the LinkedIn posts worth keeping, file them into collections, add your own notes — and actually find them again.
           </p>

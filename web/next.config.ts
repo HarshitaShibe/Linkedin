@@ -10,7 +10,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   // Every page in this app is per-user and dynamic, so Cache Components is left off
-  // (see DECISIONS.md, D-007).
+  // (see docs/DECISIONS.md, D-007).
   cacheComponents: false,
   poweredByHeader: false,
   turbopack: {

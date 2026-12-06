@@ -256,3 +256,13 @@ _Last run: 2026-12-06 (session 2), Windows 11, Node 22.17, local Supabase (Postg
   - The owner deletes it as an admin.
 - **Bug found by the E2E spec and fixed:** saving private notes failed with "You can't add private notes to this post", because the upsert needed UPDATE rights on key columns that aren't granted. It now updates, then inserts.
 - **Manual check in the browser (demo account):** posting, editing and deleting a comment on the seeded team post.
+
+## Clean-up and error scan (D-032)
+- **E2E `account.spec.ts` (extended):** a second browser window signed in to the same account is signed out with "that account no longer exists" after the account is deleted in the first, and a later visit goes to sign-in.
+- **Manual check:** created a local account in the browser, deleted it in the database, reloaded: signed out with the message.
+- **Error scan:**
+  - Browser console on Overview, Posts, search, post page, collection, Inbox, Tags, Settings and Shared with you: no errors.
+  - HTTP sweep of all app routes: all 200, except the expected 404s.
+  - npm audit: 0 vulnerabilities.
+  - Unused-code scan: no unused files.
+  - `node --check` passes on every extension script.

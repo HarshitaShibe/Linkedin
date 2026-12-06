@@ -7,7 +7,9 @@ export default async function AuthErrorPage({ searchParams }: PageProps<"/auth/e
   const text =
     reason === "provider"
       ? "The sign-in provider returned an error or the request was cancelled."
-      : "This link is invalid or has expired. Links can only be used once.";
+      : reason === "session"
+        ? "We couldn't check your session just now. Try again in a moment."
+        : "This link is invalid or has expired. Links can only be used once.";
   return (
     <main className="flex min-h-dvh items-center justify-center px-4">
       <div className="max-w-sm text-center">

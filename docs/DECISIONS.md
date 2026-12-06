@@ -196,3 +196,9 @@ Target audience: LinkedIn power users. The journey: Save → Organise → Retrie
 - **Leaving a workspace:** your private notes there are deleted (`_member_left` trigger). Your comments stay with the team's discussion; if the account is deleted they show as "Former member".
 - **Writes without upsert:** private notes are saved as update-then-insert, because an upsert would need UPDATE rights on `user_id` and `post_id`, which aren't granted.
 - **Not included (later, needs your go-ahead):** search over private notes and comments, comment counts on cards, live updates and @mentions (roadmap item 6, Activity + Notifications), threaded replies.
+
+### D-032: A sign-in token for a deleted account ends the session
+- The app checks a sign-in token by its signature only (`getClaims`, no auth-server round trip), so a token stays valid for up to an hour after its account is deleted: by account deletion in another window, an admin, or a local database reset. Writes then failed with foreign-key errors ("Could not create a token.").
+- Every account has a `profiles` row (created at sign-up, deleted with the account), so the app layout treats a missing row as "account gone" and sends the browser to `/auth/session-ended`.
+- That route asks the auth server (`getUser`). Only if the account or session is really gone does it clear the cookies and show "that account no longer exists" on the sign-in page; if the account exists it returns to the dashboard, and if the auth server can't be reached it shows an error instead of guessing. So a link to it can't sign anyone out of a live account.
+- `getProfile` now throws on a database error instead of returning null, so an outage is never mistaken for a deleted account.

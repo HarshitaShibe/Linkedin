@@ -1,7 +1,7 @@
 /**
  * Product naming lives here so it can change in one place.
  * "Postshelf" is a working name: commercial products shouldn't put "LinkedIn"
- * in their name (trademark). See DECISIONS.md D-010.
+ * in their name (trademark). See docs/DECISIONS.md D-010.
  */
 export const APP_NAME = "Postshelf";
 export const APP_TAGLINE = "Your knowledge, organised.";

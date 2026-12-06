@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/server/auth";
 import { getProfile, inboxCount, listCollections, listTags } from "@/server/queries";
 import { LibraryProvider } from "@/components/app/library-context";
@@ -9,6 +10,8 @@ import type { ClientSpace } from "@/components/app/library-context";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const [collections, tags, profile, current, workspaces, inbox] = await Promise.all([listCollections(), listTags(), getProfile(user.id), getCurrentSpace(), listMyWorkspaces(), inboxCount()]);
+  // A valid sign-in token for an account that was deleted (tokens live up to an hour): end the session.
+  if (!profile) redirect("/auth/session-ended");
   const space: ClientSpace =
     current.type === "personal"
       ? { id: null, name: "Personal", kind: "personal", role: "owner", canEdit: true, canManage: true }

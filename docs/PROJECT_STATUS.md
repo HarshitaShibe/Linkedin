@@ -155,3 +155,8 @@ _Last updated: 2026-12-06 (session 2)_
 - Leaving a workspace deletes your private notes there; your comments stay.
 - Not yet (needs your go-ahead): search over private notes and comments, comment counts on cards, live updates and @mentions (roadmap item 6).
 - Tests: 102 unit, 89 integration, 17 E2E.
+
+### Clean-up and error scan (D-032)
+- Fixed: after an account is deleted elsewhere, an open browser is signed out with an explanation, instead of showing errors like "Could not create a token."
+- Docs moved to `docs/`; the README describes the repository layout.
+- Scan: no console errors, no unused files, 0 dependency vulnerabilities.

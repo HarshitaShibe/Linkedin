@@ -38,7 +38,7 @@
 
 ## 3. Browser extension
 
-Follow [extension/README.md › Before publishing](extension/README.md#before-publishing):
+Follow [extension/README.md › Before publishing](../extension/README.md#before-publishing):
 - Put the production origin in `extension/src/config.js` and `manifest.json` (`host_permissions`, `externally_connectable`).
 - Drop the localhost entries and the `key` field.
 - Upload the extension to the Chrome Web Store. The developer account has a one-time fee, so it needs your approval.

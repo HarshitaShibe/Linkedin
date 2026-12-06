@@ -202,3 +202,7 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - `_member_left()` (security definer, after delete on `workspace_members`) removes the departing member's private notes in that workspace.
 - Server: `server/discussion.ts` `getDiscussion(post)` loads comments, member emails and your private note through RLS; `server/actions/discussion.ts` has `setPrivateNotes`, `addComment`, `editComment` and `deleteComment` (rate limit `comment.write`, 30/min). The client calls them through `lib/actions/discussion.ts`.
 - UI: the post page shows Team notes, My private notes (a second `NotesEditor` with a custom `save`) and `components/app/discussion.tsx`.
+
+## Deleted accounts with a live token (D-032)
+- `(app)/layout.tsx`: if `getProfile` finds no row, redirect to `/auth/session-ended`.
+- `app/auth/session-ended/route.ts`: confirms with `auth.getUser()`, then `signOut({ scope: "local" })` and redirects to `/login?ended=1`.

@@ -134,3 +134,15 @@ See PROJECT_STATUS.md › Prioritised task list.
 - The demo seed now adds a teammate, a "Research group" workspace with a discussion and a private note.
 - The new E2E spec caught that private-note upserts were refused by the column grants; they're now update-then-insert.
 - Tests: 11 integration tests and a three-user E2E spec.
+
+## 2026-12-06: Clean-up, repo layout and error scan
+- **Bug fixed (D-032):** "Could not create a token." on the extension connect page. Cause: I reset the local database to reproduce a CI failure, which deleted every local account; the browser kept a valid token for a deleted account. The app now ends such sessions with a clear message. E2E: a second window is signed out after the account is deleted in the first.
+- **Repo layout:** the project docs moved to `docs/`; the README has a repository layout section and links to the UX audit.
+- **Removed:** the `/terms` public path (no such page or link), an unused exported type, and local test output. The tagline now comes from `lib/site.ts`, so a rename changes it everywhere.
+- **Error scan:**
+  - Every page is error-free in the browser console.
+  - No unused source files.
+  - npm audit: 0 vulnerabilities.
+  - All extension scripts parse.
+  - All server-log errors traced to the deleted-account session above.
+- Also: Claude co-author lines were removed from the whole git history at your request (force-pushed); CI is green on the rewritten history.

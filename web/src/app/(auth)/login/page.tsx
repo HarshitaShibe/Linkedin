@@ -23,6 +23,11 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </>
       }
     >
+      {sp.ended === "1" && (
+        <p role="status" className="mb-4 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">
+          You were signed out because that account no longer exists. Sign in with another account or create a new one.
+        </p>
+      )}
       <GoogleButton next={next} />
       <OrDivider />
       <LoginForm next={next} />

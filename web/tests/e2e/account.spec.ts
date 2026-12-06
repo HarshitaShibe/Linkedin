@@ -10,7 +10,7 @@ async function openMoreDetails(dialog: import("@playwright/test").Locator) {
 
 const run = Date.now().toString(36);
 
-test("export library as CSV/JSON, then delete the account", async ({ page }) => {
+test("export library as CSV/JSON, then delete the account", async ({ page, browser }) => {
   const email = `e2e-account-${run}@example.test`;
   const password = `Acct-${run}-password!`;
   await page.goto("/signup");
@@ -43,6 +43,14 @@ test("export library as CSV/JSON, then delete the account", async ({ page }) => 
   expect(bundle.posts).toHaveLength(1);
   expect(bundle.posts[0]).toMatchObject({ title: "Hiring, the hard way", notes: "=1+1" });
 
+  // A second window stays signed in to the same account.
+  const other = await (await browser.newContext()).newPage();
+  await other.goto("/login");
+  await other.getByLabel("Email").fill(email);
+  await other.getByLabel("Password").fill(password);
+  await other.getByRole("button", { name: "Sign in" }).click();
+  await expect(other).toHaveURL(/\/dashboard/);
+
   // Delete: wrong phrase is rejected, correct phrase deletes and signs out.
   await page.getByRole("button", { name: "Delete account" }).click();
   const del = page.getByRole("dialog", { name: "Delete your account?" });
@@ -53,6 +61,13 @@ test("export library as CSV/JSON, then delete the account", async ({ page }) => 
   await del.getByRole("button", { name: "Delete my account" }).click();
   await expect(page).toHaveURL(/\/\?account=deleted/);
   await expect(page.getByText("Your account and all of its data have been deleted.")).toBeVisible();
+
+  // The other window's sign-in token is still valid, but its account is gone: it's signed out with a reason.
+  await other.goto("/dashboard");
+  await expect(other).toHaveURL(/\/login\?ended=1/);
+  await expect(other.getByText("that account no longer exists")).toBeVisible();
+  await other.goto("/dashboard");
+  await expect(other).toHaveURL(/\/login\?next=/);
 
   // The account can no longer sign in.
   await page.goto("/login");

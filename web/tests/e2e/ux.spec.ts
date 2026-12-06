@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The five UX fixes from UX_AUDIT.md, exercised in the real app:
+ * The five UX fixes from docs/UX_AUDIT.md, exercised in the real app:
  * failed requests, notes autosave, bulk actions, the Overview and Quick Save, and sharing status.
  */
 const run = Date.now().toString(36);

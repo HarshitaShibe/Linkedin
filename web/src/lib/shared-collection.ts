@@ -23,7 +23,6 @@ const sharedCollectionSchema = z.object({
   posts: z.array(sharedPostSchema),
 });
 
-export type SharedPost = z.infer<typeof sharedPostSchema>;
 export type SharedCollection = z.infer<typeof sharedCollectionSchema>;
 
 /** Parse the JSON returned by get_shared_collection / get_public_collection (null = no access). */

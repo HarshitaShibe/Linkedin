@@ -4,18 +4,19 @@
 
 > **Your knowledge, organised.** Save the LinkedIn posts worth keeping, file them into collections, tag them, add your own notes — and actually find them again.
 
-*"Postshelf" is a working name — see [DECISIONS.md › D-010](DECISIONS.md).*
+*"Postshelf" is a working name — see [DECISIONS.md › D-010](docs/DECISIONS.md).*
 
 Postshelf stores **only post links and the metadata you write** (titles, notes, tags, collections). It never scrapes or fetches LinkedIn content, never asks for LinkedIn credentials and never reads LinkedIn cookies.
 
 | Doc | What's in it |
 |---|---|
-| [PROJECT_STATUS.md](PROJECT_STATUS.md) | What works, what's pending, what needs your input |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | System design, data model, security model |
-| [DECISIONS.md](DECISIONS.md) | Technical decisions and their reasons |
-| [TEST_REPORT.md](TEST_REPORT.md) | Latest test results |
-| [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) | Session-by-session log |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | Production setup, deployment and security checklists |
+| [PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | What works, what's pending, what needs your input |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, data model, security model |
+| [DECISIONS.md](docs/DECISIONS.md) | Technical decisions and their reasons |
+| [TEST_REPORT.md](docs/TEST_REPORT.md) | Latest test results |
+| [DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) | Session-by-session log |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production setup, deployment and security checklists |
+| [UX_AUDIT.md](docs/UX_AUDIT.md) | Product UX audit and the fixes made |
 
 ## Features
 
@@ -44,6 +45,18 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 ## Tech stack
 
 Next.js 16 (App Router, Server Actions, TypeScript strict) · Tailwind CSS v4 · Supabase (Postgres 17, Auth, RLS) · zod · Vitest + Testing Library · Playwright · GitHub Actions · Vercel.
+
+## Repository layout
+
+```
+web/          Next.js app: pages in src/app, UI in src/components, server code in src/server, shared helpers in src/lib
+  scripts/    DB type generation and the local demo seed
+  tests/      unit (next to the code), integration (tests/integration) and E2E (tests/e2e)
+extension/    Chrome / Edge MV3 extension
+supabase/     local stack config and SQL migrations
+docs/         status, architecture, decisions, test report, log, deployment, UX audit
+.github/      CI workflow
+```
 
 ## Local development
 
@@ -116,7 +129,7 @@ To run all E2E tests against a production build, run `npm run build`, then `npx 
 
 ## Deployment
 
-See [DEPLOYMENT.md](DEPLOYMENT.md). Nothing is deployed yet; deployment needs your Supabase + Vercel accounts and explicit go-ahead.
+See [DEPLOYMENT.md](docs/DEPLOYMENT.md). Nothing is deployed yet; deployment needs your Supabase + Vercel accounts and explicit go-ahead.
 
 ## Legal
 

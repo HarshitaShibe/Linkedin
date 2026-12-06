@@ -259,9 +259,11 @@ export async function getDashboardData() {
   };
 }
 
+/** The user's profile. null means the account no longer exists (every account gets one at sign-up). */
 export async function getProfile(userId: string) {
   const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  if (error) throw new DataError("Could not load your profile.", error);
   return data;
 }
 
