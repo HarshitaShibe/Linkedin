@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { PostFilters } from "@/lib/validation";
+import { escapeLike, type PostFilters } from "@/lib/validation";
 import { logger } from "@/lib/logger";
 import type { Tables } from "@/lib/types/database";
 import { getCurrentSpace, inSpace } from "@/server/workspace";
@@ -374,4 +374,62 @@ async function searchPosts(filters: PostFilters, q: SearchQuery, opts: { pageSiz
     posts = rows.map((r) => byId.get(r.id)).filter((p): p is PostWithRelations => Boolean(p));
   }
   return { posts, total, page, pageSize, pageCount: Math.max(1, Math.ceil(total / pageSize)), searchWarnings: q.warnings };
+}
+
+/** One note on the My Notes page: the item's notes (team notes in a workspace) or, in a workspace, your private note. */
+export interface NoteEntry {
+  kind: "notes" | "private";
+  body: string;
+  updatedAt: string;
+  post: { id: string; title: string; url: string; source: string | null; author_name: string | null; is_archived: boolean; collection: CollectionRef | null };
+}
+
+/** Newest first; at most NOTES_LIMIT of each kind are loaded, and `capped` says when there were more. */
+export const NOTES_LIMIT = 200;
+
+export async function getNotes(opts: { q?: string; kind?: "notes" | "private" } = {}): Promise<{ notes: NoteEntry[]; capped: boolean }> {
+  const supabase = await createClient();
+  const space = await getCurrentSpace();
+  const pattern = opts.q ? `%${escapeLike(opts.q)}%` : null;
+  const postFields = "id,title,url,source,author_name,is_archived,collection:collections(id,name,color,icon)";
+
+  const wantNotes = opts.kind !== "private";
+  const wantPrivate = space.id !== null && opts.kind !== "notes";
+
+  const [shared, mine] = await Promise.all([
+    wantNotes
+      ? (() => {
+          let q = inSpace(supabase.from("saved_posts").select(`notes,updated_at,${postFields}`), space)
+            .not("notes", "is", null)
+            .neq("notes", "");
+          if (pattern) q = q.ilike("notes", pattern);
+          return q.order("updated_at", { ascending: false }).limit(NOTES_LIMIT + 1);
+        })()
+      : null,
+    wantPrivate
+      ? (() => {
+          let q = supabase
+            .from("post_private_notes")
+            .select(`body,updated_at,post:saved_posts!inner(${postFields})`)
+            .eq("post.workspace_id", space.id!);
+          if (pattern) q = q.ilike("body", pattern);
+          return q.order("updated_at", { ascending: false }).limit(NOTES_LIMIT + 1);
+        })()
+      : null,
+  ]);
+  for (const r of [shared, mine]) {
+    if (r?.error) {
+      logger.error("notes.load_failed", r.error);
+      throw new DataError("Could not load your notes.", r.error);
+    }
+  }
+
+  type PostShape = NoteEntry["post"];
+  const sharedRows = (shared?.data ?? []) as unknown as (PostShape & { notes: string; updated_at: string })[];
+  const mineRows = (mine?.data ?? []) as unknown as { body: string; updated_at: string; post: PostShape }[];
+  const notes: NoteEntry[] = [
+    ...sharedRows.slice(0, NOTES_LIMIT).map(({ notes, updated_at, ...post }) => ({ kind: "notes" as const, body: notes, updatedAt: updated_at, post })),
+    ...mineRows.slice(0, NOTES_LIMIT).map((r) => ({ kind: "private" as const, body: r.body, updatedAt: r.updated_at, post: r.post })),
+  ].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  return { notes, capped: sharedRows.length > NOTES_LIMIT || mineRows.length > NOTES_LIMIT };
 }

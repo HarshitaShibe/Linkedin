@@ -212,3 +212,7 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 - `web/src/lib/source.ts` has the same rules for the UI (source badges and filter labels). `tests/integration/source.test.ts` checks the TS and SQL classifications agree for every listed host.
 - The Library filter is the URL parameter `source=`. The plain list uses `.eq("source", …)` (indexed per owner and per workspace), and search passes `p_sources` to `search_posts`.
 - Grid or list view is the `postshelf-view` cookie (`lib/library-view.ts`), read by the server pages so the first render matches.
+
+## My Notes (D-034)
+- `/notes` calls `getNotes({ q, kind })`. It reads `saved_posts.notes` in the current library and, in a workspace, `post_private_notes` joined to posts in that workspace (`saved_posts!inner`). Both run under the user's RLS.
+- It loads at most 200 of each kind, merges them by time, and filters with `ilike` on escaped text.

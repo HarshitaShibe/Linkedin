@@ -20,6 +20,10 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 - Integration `source.test.ts`: the generated `saved_posts.source` column equals `lib/source.ts` for every listed host, ports and upper-case hosts included; the list filter and `search_posts(p_sources)` narrow by source; the column can't be written. The existing "last edited" test caught that the new generated column counted as an edit; the trigger now ignores it.
 - E2E `library.spec.ts`: Overview quick save opens the dialog with the link and clears the field; three sources saved; source chips filter (including an empty source) and show their pressed state; list view survives a reload; the post page says the link is kept, not a copy of the post.
 
+**My Notes (2026-12-07, D-034)**
+- E2E `library.spec.ts`: a note written on the post page appears in My Notes, with its item; search finds it, and a search that matches nothing shows "No notes match".
+- E2E `collaboration.spec.ts`: in a workspace, the editor sees their private note marked Private; the owner's My Notes shows no notes, and never the editor's private text.
+
 **Unit (Vitest + Testing Library)**
 - `linkedin-url`: share vs feed vs mobile vs country-subdomain URLs collapse to one key; URL-encoded URNs; ugcPost/share URNs; articles/newsletters/events; tracking params stripped; rejects look-alike hosts (`linkedin.com.evil.com`), credentials in URL, `lnkd.in`, profile/feed pages, `javascript:`, >2048 chars; title + author suggestions.
 - `validation`: trimming/nulling, length limits, enum colors, tag `#` stripping, max 20 tags, search-param parsing drops invalid values instead of throwing, LIKE escaping.

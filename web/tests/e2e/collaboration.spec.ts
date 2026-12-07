@@ -92,6 +92,15 @@ test("collaboration: private notes stay private; editors discuss, viewers read",
   await expect(v.getByLabel(/My private notes/)).toHaveValue("");
   await expect(v.getByText("compare with our baseline")).toHaveCount(0);
 
+  // My Notes: Grace finds her private note there, marked Private; the owner sees no notes at all.
+  await e.getByRole("link", { name: "My Notes" }).click();
+  const gracesNote = e.getByRole("listitem").filter({ hasText: "Grace only: compare with our baseline" });
+  await expect(gracesNote).toContainText("Private");
+  await expect(gracesNote.getByRole("link", { name: title })).toHaveAttribute("href", /\/posts\//);
+  await o.getByRole("link", { name: "My Notes" }).click();
+  await expect(o.getByRole("heading", { name: "No notes yet" })).toBeVisible();
+  await expect(o.getByText("compare with our baseline")).toHaveCount(0);
+
   // The owner sees the comment (not the note) and can remove it as an admin.
   await o.getByRole("link", { name: "Library", exact: true }).click();
   await o.getByRole("link", { name: title, exact: true }).click();

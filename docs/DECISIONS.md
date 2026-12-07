@@ -210,4 +210,11 @@ You asked to keep LinkedIn as the starting point while making Postshelf a calm, 
 - **Source (migration `20261215000001`):** `saved_posts.source` is a generated column, from the link's host (`public.link_source`): `linkedin`, `youtube`, `github`, `paper` (a fixed list of research hosts such as arXiv, DOI, IEEE, Springer and ACM) or `article` (everything else). It can't be written directly, and `lib/source.ts` mirrors the same rules for badges. An integration test checks that the two agree for every host. `search_posts` gains `p_sources`, so the source filter also works with search. The "last edited" trigger ignores the column, like the other generated columns.
 - **Overview:** the four large stat tiles are replaced by a one-line summary and a quick-save field. Paste a link, or type it and press Save, and the save dialog opens with the link filled in. The Inbox banner became a preview of the newest three items.
 - **Library:** source filter chips (All, LinkedIn, Articles & links, Papers, GitHub, YouTube) and a grid/list toggle. The list view is one row per item (actions on hover; tap the row on phones). The view is remembered in a cookie, so the server renders the chosen view with no flash.
-- **Not done, needs your go-ahead:** a separate "My Notes" page and "Projects" (workspaces already cover projects); related items on the post page.
+- **Not done, needs your go-ahead:** "Projects" (workspaces already cover projects); related items on the post page. ("My Notes" followed in D-034.)
+
+### D-034: My Notes
+You asked for a My Notes page.
+- **What it shows:** everything you've written about saved items, newest first, with each item's title, source and collection. In your personal library that's each item's notes. In a workspace it's your private notes plus the team notes, each marked as such, with All · Private · Team notes chips. Other people's private notes never appear: they're loaded under the same RLS that limits private notes to their author.
+- **Search** matches the note text (case-insensitive and literal: `%` and `_` are escaped). It's separate from the library search, which ranks whole items.
+- **No new tables or migrations.** Notes stay edited on the item's page (autosave), and a note opens its item. Editing in two places would split the autosave and conflict logic.
+- **Limits:** the 200 most recent notes of each kind are loaded. Past that, the page says so and search reaches older ones. Team notes are sorted by the item's "last edited" time, since team notes have no separate timestamp.

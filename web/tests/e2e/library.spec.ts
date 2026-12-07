@@ -61,4 +61,17 @@ test("quick save, source filter, list view and what is kept", async ({ page }) =
   await page.getByRole("link", { name: "Hiring notes" }).click();
   await expect(page.getByText("not a copy of the post")).toBeVisible();
   await expect(page.getByText("LinkedIn", { exact: true }).first()).toBeVisible();
+
+  // A note written on the post page appears in My Notes, where it can be searched.
+  await page.getByLabel("Notes", { exact: true }).fill("Ask about the interview loop in round two");
+  await expect(page.locator("#detail-notes-status")).toContainText("Saved", { timeout: 15_000 });
+  await page.getByRole("link", { name: "My Notes" }).click();
+  await expect(page.getByText("1 note")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "interview loop" })).toContainText("Hiring notes");
+  await page.getByLabel("Search your notes").fill("round two");
+  await page.getByLabel("Search your notes").press("Enter");
+  await expect(page.getByText(/1 note\s+matching/)).toBeVisible();
+  await page.getByLabel("Search your notes").fill("nothing like this");
+  await page.getByLabel("Search your notes").press("Enter");
+  await expect(page.getByRole("heading", { name: "No notes match" })).toBeVisible();
 });

@@ -155,3 +155,8 @@ See PROJECT_STATUS.md › Prioritised task list.
 - **Bug caught by tests:** the new generated column made every bookkeeping update count as an edit. The "last edited" trigger now ignores it.
 - **Docker:** Docker Desktop hit the stale-socket start-up failure again. It was fixed the same way as before (rename `Docker\run` and `docker-secrets-engine`).
 - Tests: 4 unit, 3 integration and 1 E2E spec added. Seven existing E2E specs were updated for the new wording.
+
+## 2026-12-07: My Notes (D-034)
+- New `/notes` page and a "My Notes" sidebar link. It lists every note you've written, newest first, with search. In a workspace it shows your private notes and the team notes, labelled, with a filter.
+- `getNotes` in `server/queries.ts` runs under RLS; there's no schema change.
+- Tests: E2E checks in the library and collaboration specs, including that another member's private note never shows.

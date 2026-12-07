@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Archive, FolderPlus, Hash, Inbox, LayoutGrid, Library, LogOut, Menu, Pin, Plus, Search, Settings, Star, Users, UsersRound, X } from "lucide-react";
+import { Archive, FolderPlus, NotebookPen, Hash, Inbox, LayoutGrid, Library, LogOut, Menu, Pin, Plus, Search, Settings, Star, Users, UsersRound, X } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { ColorDot, Kbd } from "@/components/ui/misc";
@@ -216,6 +216,7 @@ function SidebarInner({ user }: { user: ShellUser }) {
           <NavLink href="/dashboard" icon={<LayoutGrid className="h-4 w-4" />} label="Overview" active={pathname === "/dashboard"} />
           <NavLink href="/inbox" icon={<Inbox className="h-4 w-4" />} label="Inbox" count={inboxCount} active={pathname === "/inbox"} />
           <NavLink href="/posts" icon={<Library className="h-4 w-4" />} label="Library" active={isPosts && !fav && !arch && !unsorted} />
+          <NavLink href="/notes" icon={<NotebookPen className="h-4 w-4" />} label="My Notes" active={pathname === "/notes"} />
           <NavLink href="/posts?favorites=1" icon={<Star className="h-4 w-4" />} label="Favorites" active={isPosts && fav} />
           <NavLink href="/posts?archived=1" icon={<Archive className="h-4 w-4" />} label="Archive" active={isPosts && arch} />
           <NavLink href="/tags" icon={<Hash className="h-4 w-4" />} label="Tags" active={pathname === "/tags"} />
