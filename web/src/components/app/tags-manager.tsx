@@ -107,7 +107,7 @@ function TagRow({ tag }: { tag: TagWithCount }) {
     <li className="group flex items-center gap-3 px-3 py-2.5">
       <Link href={`/posts?tag=${tag.id}`} className="flex min-w-0 flex-1 items-center gap-3">
         <TagChip name={tag.name} color={tag.color} className="h-6 px-2 text-xs" />
-        <span className="text-xs text-faint">{pluralize(tag.post_count, "post")}</span>
+        <span className="text-xs text-faint">{pluralize(tag.post_count, "item")}</span>
       </Link>
       <div className="flex gap-0.5 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
         <Button size="icon-sm" variant="ghost" onClick={() => setEditing(true)} aria-label={`Edit tag ${tag.name}`}>
@@ -123,7 +123,7 @@ function TagRow({ tag }: { tag: TagWithCount }) {
         onConfirm={remove}
         loading={pending}
         title={`Delete #${tag.name}?`}
-        description={`The tag will be removed from ${pluralize(tag.post_count, "post")}. The posts themselves are kept.`}
+        description={`The tag will be removed from ${pluralize(tag.post_count, "item")}. The items themselves are kept.`}
         confirmLabel="Delete tag"
       />
     </li>

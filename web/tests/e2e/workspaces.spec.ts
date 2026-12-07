@@ -47,14 +47,14 @@ test("workspace: create, invite a viewer, read-only access, separate libraries, 
   const url = `https://example.com/team-paper-${run}`;
 
   // Create a workspace from the switcher.
-  await page.getByLabel("Library").selectOption({ label: "+ New workspace…" });
+  await page.getByLabel("Library", { exact: true }).selectOption({ label: "+ New workspace…" });
   const create = page.getByRole("dialog", { name: "New workspace" });
   await create.getByLabel("Name").fill("Lab notes");
   await create.getByLabel("Type").selectOption("research");
   await create.getByRole("button", { name: "Create workspace" }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await expect(page.getByRole("heading", { name: "Lab notes" })).toBeVisible();
-  await expect(page.getByLabel("Library")).toHaveValue(/[0-9a-f-]{36}/);
+  await expect(page.getByLabel("Library", { exact: true })).toHaveValue(/[0-9a-f-]{36}/);
 
   // Invite the viewer.
   await page.getByLabel("Email address").fill(viewer.email);
@@ -63,15 +63,15 @@ test("workspace: create, invite a viewer, read-only access, separate libraries, 
   await expect(page.getByRole("list", { name: "Pending invitations" })).toContainText(viewer.email);
 
   // Save a post into the workspace; notes are marked as shared.
-  await page.getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("link", { name: "Overview" }).click();
   await page.getByRole("button", { name: "Save post" }).first().click();
   await expect(page.getByRole("dialog", { name: "Save a post or link" }).getByText(/visible to everyone in this workspace/).first()).toBeVisible();
   await page.keyboard.press("Escape");
   await savePost(page, url, "Team paper", "discuss on Friday");
 
   // The personal library doesn't contain it.
-  await page.getByLabel("Library").selectOption({ label: "Personal library" });
-  await expect(page.getByText("Let's start building your library.")).toBeVisible();
+  await page.getByLabel("Library", { exact: true }).selectOption({ label: "Personal library" });
+  await expect(page.getByText("Start with one LinkedIn post you don't want to lose.")).toBeVisible();
 
   // The viewer joins from Shared with you and can read, not change.
   const v = viewer.page;
@@ -79,11 +79,11 @@ test("workspace: create, invite a viewer, read-only access, separate libraries, 
   await v.getByRole("button", { name: "Join Lab notes" }).click();
   await expect(v).toHaveURL(/\/dashboard/);
   await expect(v.getByText("View only", { exact: true })).toBeVisible();
-  await v.getByRole("link", { name: "All posts" }).click();
-  await expect(v.getByRole("link", { name: "Team paper" })).toBeVisible();
+  await v.getByRole("link", { name: "Library", exact: true }).click();
+  await expect(v.getByRole("link", { name: "Team paper", exact: true })).toBeVisible();
   await expect(v.getByRole("button", { name: "Save post" })).toHaveCount(0);
   await expect(v.getByRole("button", { name: "Add to favorites" })).toHaveCount(0);
-  await v.getByRole("link", { name: "Team paper" }).click();
+  await v.getByRole("link", { name: "Team paper", exact: true }).click();
   await expect(v.getByText("discuss on Friday")).toBeVisible();
   await expect(v.getByRole("button", { name: "Edit" })).toHaveCount(0);
 
@@ -93,7 +93,7 @@ test("workspace: create, invite a viewer, read-only access, separate libraries, 
   await expect(v.getByRole("heading", { name: "Invite people" })).toHaveCount(0);
 
   // The owner deletes the workspace; the viewer loses access.
-  await page.getByLabel("Library").selectOption({ label: "Lab notes" });
+  await page.getByLabel("Library", { exact: true }).selectOption({ label: "Lab notes" });
   await page.getByRole("link", { name: "Members & settings" }).click();
   await expect(page.getByRole("list", { name: "Members" })).toContainText(viewer.email);
   await page.getByRole("button", { name: "Delete workspace" }).click();
@@ -102,9 +102,9 @@ test("workspace: create, invite a viewer, read-only access, separate libraries, 
   await confirm.getByLabel(/Type .* to confirm/).fill("Lab notes");
   await confirm.getByRole("button", { name: "Delete workspace" }).click();
   await expect(page.getByText("Workspace deleted").first()).toBeVisible();
-  await expect(page.getByLabel("Library")).toHaveValue("");
+  await expect(page.getByLabel("Library", { exact: true })).toHaveValue("");
 
   await v.goto("/posts");
-  await expect(v.getByLabel("Library")).toHaveValue("");
-  await expect(v.getByRole("link", { name: "Team paper" })).toHaveCount(0);
+  await expect(v.getByLabel("Library", { exact: true })).toHaveValue("");
+  await expect(v.getByRole("link", { name: "Team paper", exact: true })).toHaveCount(0);
 });

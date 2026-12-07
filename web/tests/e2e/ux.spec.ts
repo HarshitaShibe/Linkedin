@@ -57,7 +57,8 @@ test("Postshelf UX: save, organise, retrieve, recover", async ({ page, context }
 
   // Overview: posts saved without a collection wait in the inbox.
   await page.goto("/dashboard");
-  await expect(page.getByRole("link", { name: /3 new posts to organise/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inbox · 3" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Organise" })).toHaveAttribute("href", "/inbox");
 
   await newCollection(page, "Research");
   await expect(page.getByRole("button", { name: /Private/ })).toBeVisible();
@@ -87,7 +88,7 @@ test("Postshelf UX: save, organise, retrieve, recover", async ({ page, context }
   const card = page.getByRole("article").filter({ hasText: "Pricing pages that convert" });
   await card.getByRole("button", { name: "Add to favorites" }).click();
   await expect(page.getByText(/nothing was changed/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "All posts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Add to favorites" })).toHaveAttribute("aria-pressed", "false");
   await page.unroute("**/posts**");
 
@@ -97,23 +98,23 @@ test("Postshelf UX: save, organise, retrieve, recover", async ({ page, context }
   await page.getByRole("checkbox", { name: "Select “Pricing pages that convert”" }).check();
   await page.getByRole("checkbox", { name: "Select “Old conference notes”" }).check();
   const bar = page.getByRole("toolbar", { name: "Actions for selected posts" });
-  await expect(bar).toContainText("2 posts selected");
+  await expect(bar).toContainText("2 items selected");
   await bar.getByRole("combobox", { name: "Move selected posts to collection" }).selectOption({ label: "Research" });
-  await expect(page.getByText("Moved 2 posts")).toBeVisible();
+  await expect(page.getByText("Moved 2 items")).toBeVisible();
   await expect(page.getByRole("article").filter({ hasText: "Old conference notes" }).getByRole("link", { name: "Research" })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Undone")).toBeVisible();
   await expect(page.getByRole("article").filter({ hasText: "Old conference notes" }).getByRole("link", { name: "Research" })).toHaveCount(0);
   await page.goto("/dashboard");
-  await expect(page.getByRole("link", { name: /2 new posts to organise/ })).toBeVisible(); // undo put them back in the inbox
+  await expect(page.getByRole("heading", { name: "Inbox · 2" })).toBeVisible(); // undo put them back in the inbox
 
   await page.goto("/posts");
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await page.getByRole("checkbox", { name: "Select “Old conference notes”" }).check();
   await page.getByRole("toolbar", { name: "Actions for selected posts" }).getByRole("button", { name: "Delete" }).click();
-  dialog = page.getByRole("dialog", { name: "Delete 1 post?" });
-  await dialog.getByRole("button", { name: "Delete 1 post" }).click();
-  await expect(page.getByText("Deleted 1 post")).toBeVisible();
+  dialog = page.getByRole("dialog", { name: "Delete 1 item?" });
+  await dialog.getByRole("button", { name: "Delete 1 item" }).click();
+  await expect(page.getByText("Deleted 1 item")).toBeVisible();
   await expect(page.getByRole("link", { name: "Old conference notes" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("toolbar", { name: "Actions for selected posts" })).toBeHidden();

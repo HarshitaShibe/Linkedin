@@ -31,8 +31,8 @@ async function joinAndOpen(page: Page, title: string) {
   await page.getByRole("link", { name: "Shared with you" }).click();
   await page.getByRole("button", { name: "Join Reading club" }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await page.getByRole("link", { name: "All posts" }).click();
-  await page.getByRole("link", { name: title }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   await expect(page.getByRole("heading", { name: /Discussion/ })).toBeVisible();
 }
 
@@ -45,7 +45,7 @@ test("collaboration: private notes stay private; editors discuss, viewers read",
   const title = "Reranker survey";
 
   // Owner creates the workspace, invites both and saves a post.
-  await o.getByLabel("Library").selectOption({ label: "+ New workspace…" });
+  await o.getByLabel("Library", { exact: true }).selectOption({ label: "+ New workspace…" });
   const create = o.getByRole("dialog", { name: "New workspace" });
   await create.getByLabel("Name").fill("Reading club");
   await create.getByRole("button", { name: "Create workspace" }).click();
@@ -53,7 +53,7 @@ test("collaboration: private notes stay private; editors discuss, viewers read",
   await invite(o, editor.email, "editor");
   await invite(o, viewer.email, "viewer");
 
-  await o.getByRole("link", { name: "Dashboard" }).click();
+  await o.getByRole("link", { name: "Overview" }).click();
   await o.getByRole("button", { name: "Save post" }).first().click();
   const dialog = o.getByRole("dialog", { name: "Save a post or link" });
   await dialog.getByLabel("Link", { exact: true }).fill(`https://example.com/rerankers-${run}`);
@@ -93,8 +93,8 @@ test("collaboration: private notes stay private; editors discuss, viewers read",
   await expect(v.getByText("compare with our baseline")).toHaveCount(0);
 
   // The owner sees the comment (not the note) and can remove it as an admin.
-  await o.getByRole("link", { name: "All posts" }).click();
-  await o.getByRole("link", { name: title }).click();
+  await o.getByRole("link", { name: "Library", exact: true }).click();
+  await o.getByRole("link", { name: title, exact: true }).click();
   await expect(o.getByLabel(/My private notes/)).toHaveValue("");
   const asOwner = o.getByRole("listitem", { name: `Comment by ${editor.email}` });
   await expect(asOwner.getByRole("button", { name: "Edit comment" })).toHaveCount(0);

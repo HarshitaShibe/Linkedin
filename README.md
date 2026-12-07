@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/HarshitaShibe/Linkedin/actions/workflows/ci.yml/badge.svg)](https://github.com/HarshitaShibe/Linkedin/actions/workflows/ci.yml)
 
-> **Your knowledge, organised.** Save the LinkedIn posts worth keeping, file them into collections, tag them, add your own notes — and actually find them again.
+> **Never lose an idea worth keeping.** Save the LinkedIn posts worth keeping, along with articles, research papers, GitHub repositories and YouTube videos. File them into collections, tag them, add your own notes, and find them again.
 
 *"Postshelf" is a working name — see [DECISIONS.md › D-010](docs/DECISIONS.md).*
 
-Postshelf stores **only post links and the metadata you write** (titles, notes, tags, collections). It never scrapes or fetches LinkedIn content, never asks for LinkedIn credentials and never reads LinkedIn cookies.
+Postshelf stores **only links and the metadata you write** (titles, notes, tags, collections). It never scrapes or fetches LinkedIn content, never asks for LinkedIn credentials and never reads LinkedIn cookies. Because it keeps the link and not a copy of the post, a post its author deletes can't be opened again, but your title, notes and tags stay.
 
 | Doc | What's in it |
 |---|---|
@@ -30,9 +30,9 @@ Postshelf stores **only post links and the metadata you write** (titles, notes, 
 - **Workspaces:** shared libraries for research, projects or teams, with their own collections, posts and tags. Invite people as admin, editor or viewer; switch libraries from the sidebar. Your personal library stays private.
 - **Notes and discussion in workspaces:** team notes everyone sees, private notes only you see, and a discussion on each post (viewers read, editors and above comment).
 - **Tags:** create inline while saving, rename, recolor, delete, filter by tag.
-- **Find things:** search titles, notes, descriptions and authors; filter by collection, tag, favorites, archive; sort by newest, oldest, title, custom order, recently opened.
+- **Find things:** search titles, notes, descriptions and authors; filter by source (LinkedIn, articles and links, papers, GitHub, YouTube), collection, tag, favorites or archive; sort by newest, oldest, title, custom order or recently opened; grid or list view.
 - **Productivity:** favorites, archive (with undo), copy link, open on LinkedIn (tracks "recently opened"), keyboard shortcuts (`N` save, `/` search).
-- **Dashboard:** totals, quick actions, recently saved, favorites, recent collections.
+- **Overview:** paste a link to save it, an Inbox preview, pinned collections, recently saved, continue reading, recent collections and favorites.
 - **Your data:** export everything as CSV or JSON, or delete your account and all its data from Settings.
 - **Browser extension (Chrome/Edge, MV3):**
   - Right-click any link, selected URL or page → **Save to Postshelf**. The side panel opens with the link filled in → Continue → collection, tags, notes → Save. The toolbar button and Alt+Shift+S also work.

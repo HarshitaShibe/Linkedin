@@ -120,17 +120,17 @@ test("full library workflow", async ({ page }) => {
   await expect(page.getByText("No matching posts")).toBeVisible();
 
   // Library-wide search by notes text.
-  await page.getByRole("link", { name: "All posts" }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page).toHaveURL(/\/posts$/);
-  await page.getByRole("searchbox", { name: "Search saved posts" }).fill("value metric");
-  await page.getByRole("searchbox", { name: "Search saved posts" }).press("Enter");
+  await page.getByRole("searchbox", { name: "Search your library" }).fill("value metric");
+  await page.getByRole("searchbox", { name: "Search your library" }).press("Enter");
   await expect(page).toHaveURL(/\/posts\?q=value\+metric/);
-  await expect(page.getByText(/1 post\s+matching/)).toBeVisible();
+  await expect(page.getByText(/1 item\s+matching/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Pricing lessons from year one" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Referral loops that worked" })).toHaveCount(0);
 
-  await page.getByRole("searchbox", { name: "Search saved posts" }).fill("nothing-matches-this");
-  await page.getByRole("searchbox", { name: "Search saved posts" }).press("Enter");
+  await page.getByRole("searchbox", { name: "Search your library" }).fill("nothing-matches-this");
+  await page.getByRole("searchbox", { name: "Search your library" }).press("Enter");
   await expect(page.getByText("No matching posts")).toBeVisible();
 
   // Filter by tag.

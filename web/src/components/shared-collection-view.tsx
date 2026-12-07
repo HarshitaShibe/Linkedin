@@ -18,7 +18,7 @@ export function SharedCollectionView({ data, actions }: { data: SharedCollection
           <div className="min-w-0">
             <h1 className="truncate text-[22px] font-semibold tracking-tight">{collection.name}</h1>
             <p className="mt-0.5 text-sm text-muted">
-              Shared by {owner_name} · {pluralize(posts.length, "post")}
+              Shared by {owner_name} · {pluralize(posts.length, "item")}
             </p>
             {collection.description && <p className="mt-2 max-w-2xl text-sm text-muted">{collection.description}</p>}
           </div>

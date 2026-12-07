@@ -18,10 +18,13 @@ import type { Discussion as DiscussionData } from "@/server/discussion";
 import { ColorDot, TagChip } from "@/components/ui/misc";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import { linkInfo } from "@/lib/save-url";
+import { isSource, sourceOfUrl } from "@/lib/source";
+import { SourceBadge } from "./source-badge";
 
 export function PostDetail({ post, canEdit = true, discussion = null }: { post: PostWithRelations; canEdit?: boolean; discussion?: DiscussionData | null }) {
   const actions = usePostActions(post);
   const link = linkInfo(post.url);
+  const source = isSource(post.source) ? post.source : sourceOfUrl(post.url);
   const { openEditPost } = useLibrary();
   const router = useRouter();
 
@@ -32,6 +35,8 @@ export function PostDetail({ post, canEdit = true, discussion = null }: { post: 
       </button>
 
       <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">
+        <SourceBadge source={source} host={link.host} />
+        <span aria-hidden className="text-faint">·</span>
         {post.collection ? (
           <Link href={`/collections/${post.collection.id}`} className="inline-flex items-center gap-1.5 hover:text-fg">
             {post.collection.icon ? <span>{post.collection.icon}</span> : <ColorDot color={post.collection.color} />}
@@ -171,6 +176,9 @@ export function PostDetail({ post, canEdit = true, discussion = null }: { post: 
               </>
             )}
           </dl>
+          <p className="mt-3 border-t border-border pt-3 text-xs leading-relaxed text-faint">
+            {link.isLinkedIn ? "Postshelf keeps this link and everything you wrote about it, not a copy of the post. If the author deletes the post or LinkedIn limits access, the link may stop working, but your title, notes and tags stay here." : "Postshelf keeps this link and everything you wrote about it, not a copy of the page. If the page moves or is taken down, your title, notes and tags stay here."}
+          </p>
         </section>
       </div>
     </article>

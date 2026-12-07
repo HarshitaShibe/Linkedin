@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckSquare, ChevronLeft, ChevronRight, Inbox, Plus, SearchX, X } from "lucide-react";
+import { CheckSquare, ChevronLeft, ChevronRight, Inbox, LayoutGrid, Plus, Rows3, SearchX, X } from "lucide-react";
 import { toast } from "sonner";
 import type { PostWithRelations } from "@/server/queries";
 import { setPostPosition } from "@/lib/actions/posts";
@@ -17,6 +17,86 @@ import { SORTS, type SortKey } from "@/lib/validation";
 import { highlightTerms, parseSearchQuery } from "@/lib/search-query";
 import { AdvancedSearchButton, SearchChips, SearchTips } from "./search-ui";
 import { cn, pluralize } from "@/lib/utils";
+import { SOURCES, SOURCE_LABELS, isSource } from "@/lib/source";
+import { SourceIcon } from "./source-badge";
+import { VIEW_COOKIE, parseLibraryView, type LibraryView } from "@/lib/library-view";
+
+/* Grid or list view (see lib/library-view.ts). */
+const viewListeners = new Set<() => void>();
+function subscribeView(cb: () => void) {
+  viewListeners.add(cb);
+  return () => void viewListeners.delete(cb);
+}
+function readView(): LibraryView {
+  const match = document.cookie.split("; ").find((c) => c.startsWith(`${VIEW_COOKIE}=`));
+  return parseLibraryView(match?.slice(VIEW_COOKIE.length + 1));
+}
+export function useLibraryView(initial: LibraryView): [LibraryView, (v: LibraryView) => void] {
+  const view = useSyncExternalStore(subscribeView, readView, () => initial);
+  const set = (v: LibraryView) => {
+    document.cookie = `${VIEW_COOKIE}=${v}; path=/; max-age=31536000; samesite=lax`;
+    viewListeners.forEach((cb) => cb());
+  };
+  return [view, set];
+}
+
+function ViewToggle({ initial }: { initial: LibraryView }) {
+  const [view, setView] = useLibraryView(initial);
+  const options = [
+    { value: "grid" as const, label: "Grid view", icon: LayoutGrid },
+    { value: "list" as const, label: "List view", icon: Rows3 },
+  ];
+  return (
+    <div role="group" aria-label="Layout" className="inline-flex h-8 items-center rounded-lg border border-border-strong bg-surface p-0.5 shadow-sm">
+      {options.map(({ value, label, icon: Icon }) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={view === value}
+          aria-label={label}
+          title={label}
+          onClick={() => setView(value)}
+          className={cn(
+            "flex h-6 w-7 items-center justify-center rounded-md text-faint transition-colors hover:text-fg",
+            view === value && "bg-surface-3 text-fg",
+          )}
+        >
+          <Icon className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** All · LinkedIn · Articles & links · Papers · GitHub · YouTube */
+export function SourceFilter() {
+  const { update, sp, pending } = useUpdateParams();
+  const raw = sp.get("source");
+  const active = isSource(raw) ? raw : null;
+  const items = [{ value: null, label: "All" }, ...SOURCES.map((s) => ({ value: s, label: SOURCE_LABELS[s] }))];
+  return (
+    <div role="group" aria-label="Filter by source" className={cn("-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]", pending && "opacity-60")}>
+      {items.map(({ value, label }) => {
+        const on = active === value;
+        return (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={on}
+            onClick={() => update({ source: value })}
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors",
+              on ? "border-fg bg-fg text-bg" : "border-border bg-surface text-muted hover:border-border-strong hover:text-fg",
+            )}
+          >
+            {value && <SourceIcon source={value} className="h-3 w-3" />}
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const SORT_LABELS: Record<SortKey, string> = {
   newest: "Newest first",
@@ -46,7 +126,7 @@ export function useUpdateParams() {
   return { update, pending, sp };
 }
 
-export function FilterBar({ total, hideCollectionFilter }: { total: number; hideCollectionFilter?: boolean }) {
+export function FilterBar({ total, hideCollectionFilter, view = "grid" }: { total: number; hideCollectionFilter?: boolean; view?: LibraryView }) {
   const { update, pending, sp } = useUpdateParams();
   const { tags, collections } = useLibrary();
   const q = sp.get("q");
@@ -59,9 +139,10 @@ export function FilterBar({ total, hideCollectionFilter }: { total: number; hide
 
   return (
     <div className={cn("mb-5 space-y-3 transition-opacity", pending && "opacity-60")}>
+      <SourceFilter />
       <div className="flex flex-wrap items-center gap-2">
         <p className="mr-auto text-[13px] text-muted" aria-live="polite">
-          {pluralize(total, "post")}
+          {pluralize(total, "item")}
           {q && (
             <>
               {" "}matching <span className="font-medium text-fg">“{q}”</span>
@@ -97,6 +178,7 @@ export function FilterBar({ total, hideCollectionFilter }: { total: number; hide
           ))}
         </Select>
         <AdvancedSearchButton q={q ?? ""} onSearch={(next) => update({ q: next, sort: null })} />
+        <ViewToggle initial={view} />
       </div>
       {(q || activeTags.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -136,7 +218,9 @@ export function PostGrid({
   pageCount,
   showCollection = true,
   emptyState,
+  view: initialView = "grid",
 }: {
+  view?: LibraryView;
   posts: PostWithRelations[];
   page: number;
   pageCount: number;
@@ -148,6 +232,7 @@ export function PostGrid({
   const terms = highlightTerms(parseSearchQuery(sp.get("q")));
   const [, startTransition] = useTransition();
   const { space } = useLibrary();
+  const [view] = useLibraryView(initialView);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const anchor = useRef<number | null>(null);
@@ -217,12 +302,18 @@ export function PostGrid({
           )}
         </div>
       )}
-      <div className={cn("grid gap-3 md:grid-cols-2", selecting && "pb-24")}>
+      <div
+        className={cn(
+          view === "list" ? "divide-y divide-border rounded-xl border border-border bg-surface shadow-sm" : "grid gap-3 md:grid-cols-2",
+          selecting && "mb-24",
+        )}
+      >
         {posts.map((p, i) => (
           <PostCard
             key={p.id}
             post={p}
             showCollection={showCollection}
+            compact={view === "list"}
             highlight={terms}
             selection={selecting ? { selected: selected.has(p.id), onToggle: (shift) => toggle(i, shift) } : undefined}
             reorder={!selecting && isCustom ? { onUp: i > 0 ? () => moveTo(i, -1) : undefined, onDown: i < posts.length - 1 ? () => moveTo(i, 1) : undefined } : undefined}

@@ -206,3 +206,9 @@ input URL ─▶ parseSaveUrl (lib/save-url.ts, pure, runs in browser and server
 ## Deleted accounts with a live token (D-032)
 - `(app)/layout.tsx`: if `getProfile` finds no row, redirect to `/auth/session-ended`.
 - `app/auth/session-ended/route.ts`: confirms with `auth.getUser()`, then `signOut({ scope: "local" })` and redirects to `/login?ended=1`.
+
+## Source of a saved link (D-033)
+- `saved_posts.source` is `generated always as (public.link_source(url)) stored`. It's one of `linkedin`, `youtube`, `github`, `paper` or `article`, worked out from the host (subdomains included). It can't be written directly.
+- `web/src/lib/source.ts` has the same rules for the UI (source badges and filter labels). `tests/integration/source.test.ts` checks the TS and SQL classifications agree for every listed host.
+- The Library filter is the URL parameter `source=`. The plain list uses `.eq("source", …)` (indexed per owner and per workspace), and search passes `p_sources` to `search_posts`.
+- Grid or list view is the `postshelf-view` cookie (`lib/library-view.ts`), read by the server pages so the first render matches.

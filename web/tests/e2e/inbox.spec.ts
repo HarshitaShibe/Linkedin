@@ -52,7 +52,7 @@ test("inbox: suggestions, file, undo and done", async ({ page }) => {
   const inboxLink = page.getByRole("link", { name: /^Inbox/ });
   await expect(inboxLink).toContainText("2");
   await inboxLink.click();
-  await expect(page.getByText("2 posts to organise")).toBeVisible();
+  await expect(page.getByText("2 items to organise")).toBeVisible();
 
   // The oldest first; the suggestion explains itself and is preselected.
   const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Retention loops" }) });
@@ -82,7 +82,7 @@ test("inbox: suggestions, file, undo and done", async ({ page }) => {
   await page.getByRole("button", { name: "Mark all as done" }).click();
   await page.getByRole("dialog", { name: "Mark all as done?" }).getByRole("button", { name: "Mark all as done" }).click();
   await expect(page.getByText("Inbox zero")).toBeVisible();
-  await page.getByRole("link", { name: "All posts" }).click();
+  await page.getByRole("link", { name: "Library", exact: true }).click();
   await expect(page.getByRole("link", { name: "Weekend reading" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Retention loops" })).toBeVisible();
 });

@@ -26,7 +26,7 @@ export default async function SettingsPage() {
         <Section title="Appearance" description="Choose light, dark, or follow your system.">
           <ThemeToggle />
         </Section>
-        <Section title="Browser extension" description="Connect the Chrome extension from its Connect button, or create a token here. Each token can save posts to your library.">
+        <Section id="extension" title="Browser extension" description="Connect the Chrome extension from its Connect button, or create a token here. Each token can save posts to your library.">
           <ApiTokens tokens={tokens.data ?? []} />
         </Section>
         <Section title="Export your data" description="Download your whole library — posts, notes, tags and collections.">
@@ -49,9 +49,9 @@ export default async function SettingsPage() {
   );
 }
 
-function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+function Section({ title, description, children, id }: { title: string; description: string; children: React.ReactNode; id?: string }) {
   return (
-    <section className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+    <section id={id} className="scroll-mt-20 rounded-xl border border-border bg-surface p-5 shadow-sm">
       <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
       <p className="mb-4 mt-0.5 text-[13px] text-muted">{description}</p>
       {children}

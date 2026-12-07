@@ -149,8 +149,8 @@ function GlobalSearch() {
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder={inCollection ? "Search in this collection…" : "Search… try author: tag: site: is:favorite"}
-        aria-label={inCollection ? "Search this collection" : "Search saved posts"}
+        placeholder={inCollection ? "Search in this collection…" : "Search titles, notes, authors, links…"}
+        aria-label={inCollection ? "Search this collection" : "Search your library"}
         aria-keyshortcuts="/"
         maxLength={500}
         className="h-9 w-full rounded-lg border border-transparent bg-surface-2 pl-9 pr-10 text-sm placeholder:text-faint focus:border-border-strong focus:bg-surface focus:outline-none focus:ring-3 focus:ring-[var(--ring)]"
@@ -213,9 +213,9 @@ function SidebarInner({ user }: { user: ShellUser }) {
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-3" aria-label="Main">
         <div className="space-y-0.5">
-          <NavLink href="/dashboard" icon={<LayoutGrid className="h-4 w-4" />} label="Dashboard" active={pathname === "/dashboard"} />
+          <NavLink href="/dashboard" icon={<LayoutGrid className="h-4 w-4" />} label="Overview" active={pathname === "/dashboard"} />
           <NavLink href="/inbox" icon={<Inbox className="h-4 w-4" />} label="Inbox" count={inboxCount} active={pathname === "/inbox"} />
-          <NavLink href="/posts" icon={<Library className="h-4 w-4" />} label="All posts" active={isPosts && !fav && !arch && !unsorted} />
+          <NavLink href="/posts" icon={<Library className="h-4 w-4" />} label="Library" active={isPosts && !fav && !arch && !unsorted} />
           <NavLink href="/posts?favorites=1" icon={<Star className="h-4 w-4" />} label="Favorites" active={isPosts && fav} />
           <NavLink href="/posts?archived=1" icon={<Archive className="h-4 w-4" />} label="Archive" active={isPosts && arch} />
           <NavLink href="/tags" icon={<Hash className="h-4 w-4" />} label="Tags" active={pathname === "/tags"} />

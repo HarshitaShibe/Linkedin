@@ -55,7 +55,7 @@ export function BulkBar({ selected, onDone, onExit }: { selected: PostWithRelati
         className="fixed inset-x-3 bottom-4 z-40 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface/95 p-2.5 shadow-lg backdrop-blur sm:inset-x-6"
       >
         <span className="px-1.5 text-[13px] font-medium tabular-nums" aria-live="polite">
-          {n ? `${pluralize(n, "post")} selected` : "Select posts"}
+          {n ? `${pluralize(n, "item")} selected` : "Select items"}
         </span>
         <div className="flex flex-1 flex-wrap items-center justify-end gap-1.5">
           <Select
@@ -110,9 +110,9 @@ export function BulkBar({ selected, onDone, onExit }: { selected: PostWithRelati
         onClose={() => setConfirmDelete(false)}
         onConfirm={() => run({ kind: "delete" })}
         loading={pending}
-        title={`Delete ${pluralize(n, "post")}?`}
+        title={`Delete ${pluralize(n, "item")}?`}
         description="They're removed from your library with their notes and tags. This can't be undone. To keep them out of the way instead, archive them."
-        confirmLabel={`Delete ${pluralize(n, "post")}`}
+        confirmLabel={`Delete ${pluralize(n, "item")}`}
       />
     </>
   );

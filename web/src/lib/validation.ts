@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SOURCES } from "./source";
 import { MAX_URL_LENGTH } from "./save-url";
 
 export const COLORS = ["slate", "red", "orange", "amber", "green", "teal", "blue", "indigo", "violet", "pink"] as const;
@@ -59,6 +60,7 @@ export const postFiltersSchema = z.object({
   tag: z.array(uuid).max(10).optional().catch(undefined),
   favorites: z.literal("1").optional().catch(undefined),
   archived: z.literal("1").optional().catch(undefined),
+  source: z.enum(SOURCES).optional().catch(undefined),
   sort: z.enum(SORTS).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(1000).optional().catch(undefined),
 });
@@ -75,6 +77,7 @@ export function parsePostFilters(sp: Record<string, string | string[] | undefine
     tag: many(sp.tag),
     favorites: one(sp.favorites),
     archived: one(sp.archived),
+    source: one(sp.source),
     sort: one(sp.sort),
     page: one(sp.page),
   });

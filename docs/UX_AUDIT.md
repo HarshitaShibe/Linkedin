@@ -98,3 +98,15 @@
 | 5 | Collection cards and the collection header show **Private**, **Shared with anyone with the link** and/or **Shared with N people** (plus pending invites). The header badge opens the Share dialog. Sharing changes refresh it at once. The share token itself is never loaded for this. The library and search gain a **Recently updated** sort (migration `20261212000002`). | In the app (turn on link sharing, badge updates); integration (search sort); E2E. |
 
 Found while fixing: in a workspace, the Save form's notice that notes are visible to everyone had moved behind "More details". It now stays on the button, and the post page's notes label says it too.
+
+## Product refinement (2026-12-07, D-033)
+
+| Issue | Change |
+|---|---|
+| The Overview opened with four large statistics, and saving took a click into a dialog. | A one-line summary links to the library. The main element is now a quick-save field: paste a link and the dialog opens with it filled in. |
+| The Inbox on the Overview was a banner with a count. | A preview of the newest three items, each with its source, linking to the item. "Organise" opens the Inbox. |
+| Nothing showed where a saved link came from, and the library couldn't be narrowed by kind. | A source badge on every card and the post page, and source chips in the Library and collections. |
+| Only a two-column card grid; long libraries were slow to scan. | A list view: one row per item, actions on hover, rows open on tap on phones. It's remembered per device and rendered by the server. |
+| The collection name and the date competed in the card's top line. | The top line is source · author · date. The collection is a chip next to the tags. |
+| Nothing said what happens if a saved LinkedIn post is deleted. | The post page says Postshelf keeps the link and your notes, not a copy, and what that means. |
+| "All posts" and "Dashboard" undersold a library that holds papers, repositories and videos. | "Library" and "Overview", with item counts. |

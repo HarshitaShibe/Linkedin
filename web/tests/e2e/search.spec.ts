@@ -26,7 +26,7 @@ async function savePost(page: Page, url: string, title: string, opts: { author?:
 }
 
 async function search(page: Page, text: string) {
-  const box = page.getByRole("searchbox", { name: "Search saved posts" });
+  const box = page.getByRole("searchbox", { name: "Search your library" });
   await page.waitForLoadState("networkidle");
   await box.fill(text);
   await expect(box).toHaveValue(text);
@@ -51,7 +51,7 @@ test("advanced search: operators, chips, highlights, form and tips", async ({ pa
 
   // Words match by stem inside notes; the note excerpt is highlighted.
   await search(page, "experiment");
-  await expect(page.getByText(/1 post\s+matching/)).toBeVisible();
+  await expect(page.getByText(/1 item\s+matching/)).toBeVisible();
   const card = page.getByRole("article").filter({ hasText: "Scaling laws paper" });
   await expect(card.getByText("In your notes:")).toBeVisible();
   await expect(card.locator("mark")).toContainText(["experiment"]);

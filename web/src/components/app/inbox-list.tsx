@@ -65,7 +65,7 @@ export function InboxList({ items, total }: { items: Item[]; total: number }) {
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
         <p className="text-sm text-muted" aria-live="polite">
-          {remaining} {remaining === 1 ? "post" : "posts"} to organise{remaining > visible.length ? ` · showing the oldest ${visible.length}` : ""}
+          {remaining} {remaining === 1 ? "item" : "items"} to organise{remaining > visible.length ? ` · showing the oldest ${visible.length}` : ""}
         </p>
         {space.canEdit && (
           <Button variant="outline" size="sm" onClick={() => setConfirmAll(true)}>

@@ -47,7 +47,7 @@ function shapeSharing(c: RawSharing): CollectionSharing | null {
 export type TagWithCount = Tag & { post_count: number; created_at: string };
 
 const POST_SELECT =
-  "id,user_id,workspace_id,created_by,collection_id,url,original_url,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,in_inbox,created_at,updated_at,search_text," +
+  "id,user_id,workspace_id,created_by,collection_id,url,original_url,source,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,in_inbox,created_at,updated_at,search_text," +
   "collection:collections(id,name,color,icon)," +
   "post_tags(tag:tags(id,name,color))";
 
@@ -96,6 +96,7 @@ export async function listPosts(filters: PostFilters, opts: { pageSize?: number 
 
   query = query.eq("is_archived", filters.archived === "1");
   if (filters.favorites === "1") query = query.eq("is_favorite", true);
+  if (filters.source) query = query.eq("source", filters.source);
   if (filters.collection === "none") query = query.is("collection_id", null);
   else if (filters.collection) query = query.eq("collection_id", filters.collection);
   if (filters.tag?.length) query = query.in("tag_filter.tag_id", filters.tag);
@@ -218,7 +219,10 @@ export async function getDashboardData() {
       .not("last_opened_at", "is", null)
       .order("last_opened_at", { ascending: false })
       .limit(4),
-    inSpace(supabase.from("saved_posts").select("id", { count: "exact", head: true }), space).eq("in_inbox", true),
+    inSpace(supabase.from("saved_posts").select("id,title,url,author_name,created_at", { count: "exact" }), space)
+      .eq("in_inbox", true)
+      .order("created_at", { ascending: false })
+      .limit(3),
     // Your pins in this library (RLS returns only your own pin rows).
     inSpace(supabase.from("collections").select("*, saved_posts(count), collection_pins!inner(pinned_at)"), space)
       .eq("saved_posts.is_archived", false)
@@ -240,6 +244,7 @@ export async function getDashboardData() {
       totalTags: Number(s?.total_tags ?? 0),
     },
     inboxCount: inbox.count ?? 0,
+    inboxPreview: (inbox.data ?? []) as { id: string; title: string; url: string; author_name: string | null; created_at: string }[],
     continueReading: (opened.data ?? []) as { id: string; title: string; url: string; author_name: string | null; last_opened_at: string }[],
     recent: ((recent.data ?? []) as unknown as RawPost[]).map(shapePost),
     favorites: ((favorites.data ?? []) as unknown as RawPost[]).map(shapePost),
@@ -350,6 +355,7 @@ async function searchPosts(filters: PostFilters, q: SearchQuery, opts: { pageSiz
     p_sort: sort,
     p_limit: pageSize,
     p_offset: (page - 1) * pageSize,
+    p_sources: filters.source ? [filters.source] : [],
   });
   if (error) {
     logger.error("posts.search_failed", error);

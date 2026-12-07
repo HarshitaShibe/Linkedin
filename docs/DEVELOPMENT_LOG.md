@@ -146,3 +146,12 @@ See PROJECT_STATUS.md › Prioritised task list.
   - All extension scripts parse.
   - All server-log errors traced to the deleted-account session above.
 - Also: Claude co-author lines were removed from the whole git history at your request (force-pushed); CI is green on the rewritten history.
+
+## 2026-12-07: LinkedIn-first product refinement (D-033)
+- **Direction:** LinkedIn stays the starting point; Postshelf is the place for everything worth keeping. New tagline, landing copy and README. Navigation now reads Overview and Library, and counters say "items".
+- **Overview:** a quick-save field replaces the four stat tiles (paste a link and the save dialog opens with it). A one-line summary replaces the totals, and an Inbox preview lists the newest three items.
+- **Library:** source filter (LinkedIn, articles and links, papers, GitHub, YouTube) backed by a generated `source` column (migration `20261215000001`, also in search). There's a grid/list toggle remembered in a cookie, a source badge on every card, and the collection shown as a chip.
+- **Post page:** a source badge, and a plain statement that Postshelf keeps the link and your notes, not a copy of the post.
+- **Bug caught by tests:** the new generated column made every bookkeeping update count as an edit. The "last edited" trigger now ignores it.
+- **Docker:** Docker Desktop hit the stale-socket start-up failure again. It was fixed the same way as before (rename `Docker\run` and `docker-secrets-engine`).
+- Tests: 4 unit, 3 integration and 1 E2E spec added. Seven existing E2E specs were updated for the new wording.

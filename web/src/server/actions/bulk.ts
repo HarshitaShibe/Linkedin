@@ -80,7 +80,7 @@ export async function bulkUpdatePosts(ids: string[], op: BulkOp): Promise<Action
   if (!rows?.length) return fail("Those posts are no longer in this library.", { code: "not_found" });
   const target = rows.map((r) => r.id);
   const wasInInbox = rows.filter((r) => r.in_inbox).map((r) => r.id);
-  const n = (count: number) => pluralize(count, "post");
+  const n = (count: number) => pluralize(count, "item");
 
   try {
     switch (o.kind) {

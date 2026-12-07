@@ -60,7 +60,7 @@ export function CollectionsGrid({ collections }: { collections: CollectionWithCo
             <div className="min-w-0">
               <h2 className="truncate text-[15px] font-medium tracking-tight">{c.name}</h2>
               <p className="flex items-center gap-2 text-xs text-faint">
-                {pluralize(c.post_count, "post")}
+                {pluralize(c.post_count, "item")}
                 {c.sharing && <SharingBadge sharing={c.sharing} compact />}
               </p>
             </div>
@@ -173,7 +173,7 @@ export function CollectionHeader({ collection, total }: { collection: Tables<"co
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-xl shadow-sm">{collection.icon || <ColorDot color={collection.color} className="h-3 w-3" />}</span>
           <div className="min-w-0">
             <h1 className="truncate text-[22px] font-semibold tracking-tight">{collection.name}</h1>
-            <p className="mt-0.5 text-sm text-muted">{collection.description || pluralize(total, "post")}</p>
+            <p className="mt-0.5 text-sm text-muted">{collection.description || pluralize(total, "item")}</p>
             {collection.sharing && space.canEdit && (
               <button type="button" onClick={() => setShareOpen(true)} className="mt-2 rounded-md hover:opacity-80" title="Change sharing">
                 <SharingBadge sharing={collection.sharing} />
