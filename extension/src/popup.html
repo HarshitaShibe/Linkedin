@@ -7,107 +7,168 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <header>
+    <header class="bar">
       <span class="logo" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" /></svg>
       </span>
-      <strong>Postshelf</strong>
-      <a id="open-library" class="link-muted" href="#" hidden>Library ↗</a>
+      <strong class="brand">Postshelf</strong>
+      <a id="open-library" class="icon-link" href="#" target="_blank" rel="noopener" title="Open your library" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6 4 14M12 6v14M8 8v12M4 4v16" /></svg>
+        <span>Library</span>
+      </a>
     </header>
 
     <main id="view" aria-live="polite">
-      <p class="muted center" id="loading">Loading…</p>
+      <div class="state" id="loading"><span class="spinner" aria-hidden="true"></span><p class="muted">Loading…</p></div>
     </main>
 
-    <footer id="footer" hidden>
+    <footer id="footer" class="foot" hidden>
       <span id="account" class="muted ellipsis"></span>
-      <button id="disconnect" class="link-muted" type="button">Disconnect</button>
+      <div class="menu-wrap">
+        <button id="account-menu" class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="account-options" title="Account options">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></svg>
+          <span class="sr-only">Account options</span>
+        </button>
+        <div id="account-options" class="menu" role="menu" hidden>
+          <button id="disconnect" role="menuitem" type="button">Disconnect this browser</button>
+        </div>
+      </div>
     </footer>
 
     <template id="tpl-connect">
-      <section class="stack">
+      <section class="state">
+        <span class="badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8" /></svg>
+        </span>
         <h1>Connect your library</h1>
-        <p class="muted">Sign in to Postshelf in your browser and connect this extension. It only saves the links you choose — it never reads the pages you visit.</p>
-        <button class="btn primary" data-action="connect" type="button">Connect extension</button>
+        <p class="muted" data-slot="reason">Sign in to Postshelf in your browser and connect this extension. It only saves the links you choose. It never reads what's on the pages you visit.</p>
+        <button class="btn primary wide" data-action="connect" type="button">Connect extension</button>
       </section>
     </template>
 
     <template id="tpl-not-post">
       <section class="stack">
-        <h1>Can't save this link</h1>
-        <p class="muted" data-slot="reason"></p>
-        <label for="manual-url">Paste another link</label>
-        <input id="manual-url" type="url" placeholder="https://www.linkedin.com/posts/…" />
-        <button class="btn primary" data-action="check" type="button">Continue</button>
+        <div>
+          <h1>Can't save this link</h1>
+          <p class="muted lead" data-slot="reason"></p>
+        </div>
+        <div class="field">
+          <label for="manual-url">Paste another link</label>
+          <input id="manual-url" type="url" placeholder="https://www.linkedin.com/posts/…" autocomplete="off" />
+        </div>
+        <button class="btn primary wide" data-action="check" type="button">Continue</button>
       </section>
     </template>
 
     <template id="tpl-url">
       <section class="stack">
-        <h1>Save a link</h1>
-        <p class="muted" data-slot="hint"></p>
         <div>
+          <h1>Save a link</h1>
+          <p class="muted lead" data-slot="hint"></p>
+        </div>
+        <div class="field">
           <label for="post-url">Link</label>
           <input id="post-url" type="url" placeholder="https://…" autocomplete="off" />
         </div>
-        <button class="btn primary" data-action="continue" type="button">Continue</button>
+        <button class="btn primary wide" data-action="continue" type="button">Continue</button>
       </section>
     </template>
 
     <template id="tpl-detecting">
-      <section class="stack center">
+      <section class="state">
+        <span class="spinner" aria-hidden="true"></span>
         <p class="muted" role="status">Finding the post you right-clicked…</p>
       </section>
     </template>
 
     <template id="tpl-duplicate">
-      <section class="stack">
+      <section class="state">
+        <span class="badge info" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" /></svg>
+        </span>
         <h1>Already saved</h1>
         <p class="muted">This link is in your library as <strong data-slot="title"></strong>.</p>
-        <a class="btn" data-slot="link" target="_blank" rel="noopener">Open in library ↗</a>
+        <a class="btn wide" data-slot="link" target="_blank" rel="noopener">Open in library ↗</a>
       </section>
     </template>
 
     <template id="tpl-form">
-      <form class="stack" novalidate>
-        <p class="url mono ellipsis" data-slot="url"></p>
+      <form class="composer" novalidate>
+        <article class="preview" aria-label="Link to save">
+          <span class="thumb" data-slot="thumb" aria-hidden="true"></span>
+          <div class="preview-text">
+            <p class="source ellipsis" data-slot="source"></p>
+            <p class="preview-title" data-slot="preview-title"></p>
+            <p class="url mono ellipsis" data-slot="url"></p>
+          </div>
+        </article>
         <p class="note" data-slot="resolution" hidden></p>
-        <div>
+
+        <div class="field">
           <label for="title">Title</label>
-          <input id="title" name="title" maxlength="200" required placeholder="What is this post about?" />
+          <input id="title" name="title" maxlength="200" required placeholder="Add a title you'll recognise later" autocomplete="off" />
         </div>
-        <div>
+
+        <div class="field row">
           <label for="collection">Collection</label>
-          <select id="collection" name="collection"><option value="">Unsorted</option></select>
+          <div class="select">
+            <span class="select-mark" data-slot="collection-mark" aria-hidden="true"></span>
+            <select id="collection" name="collection"><option value="">Unsorted</option></select>
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </div>
         </div>
-        <div>
-          <label for="tags">Tags <span class="muted">(comma separated)</span></label>
-          <input id="tags" name="tags" list="tag-options" placeholder="ai, hiring" autocomplete="off" />
+
+        <div class="field">
+          <label for="tags">Tags</label>
+          <div class="chips" data-slot="chips">
+            <ul class="chip-list" data-slot="chip-list" aria-label="Added tags"></ul>
+            <input id="tags" name="tags" list="tag-options" placeholder="Add tags…" autocomplete="off" aria-describedby="tags-hint" />
+          </div>
+          <p id="tags-hint" class="sr-only">Press Enter or comma to add a tag. Backspace removes the last one.</p>
           <datalist id="tag-options"></datalist>
         </div>
-        <div>
-          <label for="notes">Notes <span class="muted">(optional)</span></label>
-          <textarea id="notes" name="notes" rows="3" maxlength="10000" placeholder="Why it's worth keeping"></textarea>
+
+        <div class="notes" data-slot="notes-wrap">
+          <button class="add-note" type="button" data-action="add-note" aria-expanded="false" aria-controls="notes-field">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Add a note
+          </button>
+          <div class="field collapsible" id="notes-field" hidden>
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" rows="3" maxlength="10000" placeholder="Why it's worth keeping"></textarea>
+          </div>
         </div>
+
         <p class="error" data-slot="error" role="alert" hidden></p>
-        <button class="btn primary" type="submit">Save post</button>
-        <p class="hint muted">Ctrl+Enter to save</p>
+        <div class="actions">
+          <button class="btn primary save" type="submit">
+            <span class="spinner small" aria-hidden="true"></span>
+            <span data-slot="save-label">Save to Postshelf</span>
+          </button>
+          <p class="hint muted"><kbd>Ctrl</kbd> <kbd>Enter</kbd> to save</p>
+        </div>
       </form>
     </template>
 
     <template id="tpl-saved">
-      <section class="stack center">
-        <div class="check" aria-hidden="true">✓</div>
-        <h1>Saved to your library</h1>
-        <a class="btn" data-slot="link" target="_blank" rel="noopener">View post ↗</a>
+      <section class="state">
+        <span class="badge success pop" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path class="draw" d="M5 12.5 10 17 19 7" /></svg>
+        </span>
+        <h1>Saved to Postshelf</h1>
+        <p class="muted ellipsis-2" data-slot="title"></p>
+        <a class="btn wide" data-slot="link" target="_blank" rel="noopener">View in library ↗</a>
       </section>
     </template>
 
     <template id="tpl-error">
-      <section class="stack">
+      <section class="state">
+        <span class="badge danger" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.01" /><circle cx="12" cy="12" r="9" /></svg>
+        </span>
         <h1>Something went wrong</h1>
         <p class="muted" data-slot="message"></p>
-        <button class="btn" data-action="retry" type="button">Try again</button>
+        <button class="btn primary wide" data-action="retry" type="button">Try again</button>
       </section>
     </template>
 

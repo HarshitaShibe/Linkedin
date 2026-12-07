@@ -1,5 +1,6 @@
 import { ApiError, api } from "./api.js";
 import { DEFAULT_APP_ORIGIN } from "./config.js";
+import { addTags, buildPreview } from "./preview.js";
 
 const view = document.getElementById("view");
 const footer = document.getElementById("footer");
@@ -21,10 +22,11 @@ async function getSession() {
   return token && apiBase ? { token, apiBase } : null;
 }
 
-function showConnect() {
+function showConnect(reason) {
   footer.hidden = true;
   document.getElementById("open-library").hidden = true;
   render("tpl-connect", (n) => {
+    if (reason) slot(n, "reason").textContent = reason;
     n.querySelector('[data-action="connect"]').addEventListener("click", () => {
       chrome.tabs.create({ url: `${DEFAULT_APP_ORIGIN}/extension/connect?ext=${chrome.runtime.id}` });
       window.close();
@@ -39,10 +41,11 @@ function showError(message, retry) {
   });
 }
 
-async function currentTabUrl() {
-  if (params.get("url")) return params.get("url");
+/** The link to save in the toolbar popup, plus the tab's title and favicon (activeTab) for the preview. */
+async function currentTab() {
+  if (params.get("url")) return { url: params.get("url"), tab: null };
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab?.url ?? "";
+  return { url: tab?.url ?? "", tab: tab ? { url: tab.url, title: tab.title, favIconUrl: tab.favIconUrl } : null };
 }
 
 function showNotPost(session, reason) {
@@ -56,11 +59,162 @@ function showNotPost(session, reason) {
   });
 }
 
-function showForm(session, library, lookup) {
+// Collection colours, as in the web app (lib/colors.ts).
+const COLOR_HEX = {
+  slate: "#64748b", red: "#ef4444", orange: "#f97316", amber: "#f59e0b", green: "#22c55e",
+  teal: "#14b8a6", blue: "#3b82f6", indigo: "#6366f1", violet: "#8b5cf6", pink: "#ec4899",
+};
+const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>';
+
+function fillPreview(n, lookup, tab) {
+  const preview = buildPreview(lookup, tab);
+  slot(n, "source").textContent = preview.source;
+  const title = slot(n, "preview-title");
+  title.textContent = preview.title;
+  title.classList.toggle("fallback", preview.titleIsFallback);
+  slot(n, "url").textContent = lookup.url;
+  slot(n, "url").title = lookup.url;
+
+  const thumb = slot(n, "thumb");
+  const monogram = () => {
+    thumb.replaceChildren();
+    thumb.className = "thumb";
+    thumb.textContent = (lookup.host ?? "?").replace(/^www\./, "").charAt(0).toUpperCase() || "?";
+  };
+  if (preview.icon.type === "linkedin") {
+    thumb.classList.add("linkedin");
+    thumb.textContent = "in";
+  } else if (preview.icon.type === "favicon") {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", monogram, { once: true });
+    img.src = preview.icon.src;
+    thumb.append(img);
+  } else {
+    thumb.textContent = preview.icon.letter;
+  }
+  return preview;
+}
+
+function setupCollection(form, n, collections) {
+  const mark = slot(n, "collection-mark");
+  for (const c of collections) {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = c.name;
+    form.collection.append(opt);
+  }
+  const paint = () => {
+    const c = collections.find((x) => x.id === form.collection.value);
+    mark.replaceChildren();
+    if (!c) return mark.append(Object.assign(document.createElement("span"), { className: "ring" }));
+    if (c.icon) return (mark.textContent = c.icon);
+    const dot = Object.assign(document.createElement("span"), { className: "dot" });
+    dot.style.background = COLOR_HEX[c.color] ?? COLOR_HEX.slate;
+    mark.append(dot);
+  };
+  form.collection.addEventListener("change", paint);
+  paint();
+  chrome.storage.local.get("lastCollectionId").then(({ lastCollectionId }) => {
+    if (lastCollectionId && collections.some((c) => c.id === lastCollectionId)) {
+      form.collection.value = lastCollectionId;
+      paint();
+    }
+  });
+}
+
+/** Tag chips: Enter or comma adds, Backspace in an empty field removes the last, duplicates are skipped. */
+function setupTags(n, libraryTags) {
+  const input = n.querySelector("#tags");
+  const list = slot(n, "chip-list");
+  const box = slot(n, "chips");
+  const datalist = n.querySelector("#tag-options");
+  for (const t of libraryTags) datalist.append(Object.assign(document.createElement("option"), { value: t.name }));
+  let tags = [];
+
+  const draw = () => {
+    list.replaceChildren(
+      ...tags.map((tag) => {
+        const li = Object.assign(document.createElement("li"), { className: "chip" });
+        li.append(Object.assign(document.createElement("span"), { textContent: `#${tag}` }));
+        const remove = Object.assign(document.createElement("button"), { type: "button", innerHTML: ICON_X });
+        remove.setAttribute("aria-label", `Remove tag ${tag}`);
+        remove.addEventListener("click", () => {
+          tags = tags.filter((t) => t !== tag);
+          draw();
+          input.focus();
+        });
+        li.append(remove);
+        return li;
+      }),
+    );
+    input.placeholder = tags.length ? "" : "Add tags…";
+  };
+  const commit = () => {
+    if (!input.value.trim()) return;
+    tags = addTags(tags, input.value);
+    input.value = "";
+    draw();
+  };
+
+  input.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" && !(e.ctrlKey || e.metaKey)) || e.key === ",") {
+      e.preventDefault(); // never submit the form from the tag field (Ctrl+Enter does)
+      commit();
+    } else if (e.key === "Backspace" && !input.value && tags.length) {
+      tags = tags.slice(0, -1);
+      draw();
+    }
+  });
+  // A pasted or typed list ("ai, hiring, ") becomes chips at each comma.
+  input.addEventListener("input", () => {
+    if (!input.value.includes(",")) return;
+    const parts = input.value.split(",");
+    const rest = parts.pop();
+    tags = addTags(tags, parts.join(","));
+    input.value = rest.trimStart();
+    draw();
+  });
+  input.addEventListener("blur", commit);
+  box.addEventListener("click", (e) => e.target === box && input.focus());
+  draw();
+  return () => {
+    commit();
+    return tags;
+  };
+}
+
+function setupNotes(n) {
+  const toggle = n.querySelector('[data-action="add-note"]');
+  const field = n.querySelector("#notes-field");
+  toggle.addEventListener("click", () => {
+    field.hidden = false;
+    toggle.hidden = true;
+    toggle.setAttribute("aria-expanded", "true");
+    field.querySelector("textarea").focus();
+  });
+}
+
+function showSaved(session, id, title) {
+  render("tpl-saved", (s) => {
+    slot(s, "title").textContent = title;
+    slot(s, "link").href = `${session.apiBase}/posts/${id}`;
+  });
+}
+
+function showDuplicate(session, duplicate, message) {
+  render("tpl-duplicate", (n) => {
+    if (message) n.querySelector("p").textContent = message;
+    else slot(n, "title").textContent = duplicate.title;
+    slot(n, "link").href = `${session.apiBase}/posts/${duplicate.id}`;
+  });
+}
+
+function showForm(session, library, lookup, tab) {
   render("tpl-form", (n) => {
     const form = n.querySelector("form");
-    slot(n, "url").textContent = lookup.url;
-    slot(n, "url").title = lookup.url;
+    const preview = fillPreview(n, lookup, tab);
     const note = slot(n, "resolution");
     if (lookup.resolution?.status === "resolved") {
       note.textContent = `Short link ${lookup.resolution.from} leads here.`;
@@ -73,59 +227,56 @@ function showForm(session, library, lookup) {
       note.textContent = `Removed tracking: ${lookup.removedParams.join(", ")}`;
       note.hidden = false;
     }
-    form.title.value = lookup.suggestedTitle ?? "";
-    for (const c of library.collections) {
-      const opt = document.createElement("option");
-      opt.value = c.id;
-      opt.textContent = `${c.icon ? c.icon + " " : ""}${c.name}`;
-      form.collection.append(opt);
-    }
-    const datalist = n.querySelector("#tag-options");
-    for (const t of library.tags) {
-      const opt = document.createElement("option");
-      opt.value = t.name;
-      datalist.append(opt);
-    }
-    chrome.storage.local.get("lastCollectionId").then(({ lastCollectionId }) => {
-      if (lastCollectionId && library.collections.some((c) => c.id === lastCollectionId)) form.collection.value = lastCollectionId;
-    });
+    form.title.value = preview.suggestedTitle;
+    setupCollection(form, n, library.collections);
+    const readTags = setupTags(n, library.tags);
+    setupNotes(n);
 
     const errorEl = slot(n, "error");
     const submit = form.querySelector('button[type="submit"]');
+    const label = slot(n, "save-label");
+    const busy = (on) => {
+      submit.disabled = on;
+      submit.setAttribute("aria-busy", String(on));
+      label.textContent = on ? "Saving…" : "Save to Postshelf";
+    };
     form.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) form.requestSubmit();
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
     });
+    form.title.addEventListener("input", () => (errorEl.hidden = true));
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (submit.disabled) return;
       errorEl.hidden = true;
       const title = form.title.value.trim();
       if (!title) {
-        errorEl.textContent = "Add a title.";
+        errorEl.textContent = "Add a title so you can find this later.";
         errorEl.hidden = false;
         form.title.focus();
         return;
       }
-      const tags = [...new Set(form.tags.value.split(",").map((t) => t.trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 20);
-      submit.disabled = true;
-      submit.textContent = "Saving…";
+      const tags = readTags();
+      busy(true);
       try {
         const { body } = await api(session, "/posts", {
           method: "POST",
           body: JSON.stringify({ url: lookup.url, originalUrl: lookup.originalUrl ?? null, title, notes: form.notes.value, collectionId: form.collection.value || null, tags }),
         });
         await chrome.storage.local.set({ lastCollectionId: form.collection.value || null });
-        render("tpl-saved", (s) => {
-          slot(s, "link").href = `${session.apiBase}/posts/${body.id}`;
-        });
+        if (body.duplicate) return showDuplicate(session, { id: body.id }, "This link was already in your library, so nothing new was added.");
+        showSaved(session, body.id, title);
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) return disconnect();
-        errorEl.textContent = err.message;
+        if (err instanceof ApiError && err.status === 401) return disconnect(EXPIRED);
+        errorEl.textContent = `${err.message} Nothing was saved. Check it, then try again.`;
         errorEl.hidden = false;
-        submit.disabled = false;
-        submit.textContent = "Save post";
+        busy(false);
+        submit.focus();
       }
     });
-    queueMicrotask(() => form.title.select());
+    queueMicrotask(() => (form.title.value ? form.title.select() : form.title.focus()));
   });
 }
 
@@ -179,8 +330,12 @@ function showPending(session, pending) {
   showUrlStep(session, pending);
 }
 
-async function start(session, url) {
-  view.replaceChildren(Object.assign(document.createElement("p"), { className: "muted center", textContent: "Loading…" }));
+const EXPIRED = "This browser's connection to Postshelf has ended: it was revoked or has expired. Connect again to keep saving.";
+
+async function start(session, url, tab = null) {
+  const loading = Object.assign(document.createElement("div"), { className: "state" });
+  loading.append(Object.assign(document.createElement("span"), { className: "spinner" }), Object.assign(document.createElement("p"), { className: "muted", textContent: "Checking the link…" }));
+  view.replaceChildren(loading);
   try {
     const [{ body: library }, { body: lookup }] = await Promise.all([
       api(session, "/me"),
@@ -189,36 +344,50 @@ async function start(session, url) {
     footer.hidden = false;
     document.getElementById("account").textContent = library.user?.email ?? "";
     const lib = document.getElementById("open-library");
-    lib.href = `${session.apiBase}/dashboard`;
-    lib.target = "_blank";
+    lib.href = `${session.apiBase}/posts`;
     lib.hidden = false;
 
     if (!lookup.valid) return showNotPost(session, url ? lookup.message : "Open a page, or paste a link below.");
-    if (lookup.duplicate) {
-      return render("tpl-duplicate", (n) => {
-        slot(n, "title").textContent = lookup.duplicate.title;
-        slot(n, "link").href = `${session.apiBase}/posts/${lookup.duplicate.id}`;
-      });
-    }
-    showForm(session, library, lookup);
+    if (lookup.duplicate) return showDuplicate(session, lookup.duplicate);
+    showForm(session, library, lookup, tab);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) return disconnect();
+    if (err instanceof ApiError && err.status === 401) return disconnect(EXPIRED);
     showError(err.message, () => start(session, url));
   }
 }
 
-async function disconnect() {
+async function disconnect(reason) {
   await chrome.storage.local.remove(["token", "apiBase"]);
-  showConnect();
+  showConnect(reason);
 }
 
-document.getElementById("disconnect").addEventListener("click", disconnect);
+// Footer menu: account options (Disconnect).
+const menuButton = document.getElementById("account-menu");
+const menu = document.getElementById("account-options");
+function setMenu(open) {
+  menu.hidden = !open;
+  menuButton.setAttribute("aria-expanded", String(open));
+  if (open) menu.querySelector("button").focus();
+}
+menuButton.addEventListener("click", () => setMenu(menu.hidden));
+document.addEventListener("click", (e) => !menu.hidden && !e.target.closest(".menu-wrap") && setMenu(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !menu.hidden) {
+    setMenu(false);
+    menuButton.focus();
+  }
+});
+document.getElementById("disconnect").addEventListener("click", () => {
+  setMenu(false);
+  disconnect();
+});
 
 (async () => {
   const session = await getSession();
   if (!isPanel) {
     if (!session) return showConnect();
-    return start(session, await currentTabUrl());
+    const { url, tab } = await currentTab();
+    return start(session, url, tab);
   }
   // Side panel: show the URL step now, and again whenever another post is right-clicked
   // while the panel stays open.

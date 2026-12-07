@@ -218,3 +218,20 @@ You asked for a My Notes page.
 - **Search** matches the note text (case-insensitive and literal: `%` and `_` are escaped). It's separate from the library search, which ranks whole items.
 - **No new tables or migrations.** Notes stay edited on the item's page (autosave), and a note opens its item. Editing in two places would split the autosave and conflict logic.
 - **Limits:** the 200 most recent notes of each kind are loaded. Past that, the page says so and search reaches older ones. Team notes are sorted by the item's "last edited" time, since team notes have no separate timestamp.
+
+### D-035: Extension popup redesign: preview card, chips, honest preview data
+You asked for a premium quick-save popup without rebuilding the extension. The API, auth, token handling, permissions and side-panel hand-over are unchanged.
+- **Preview card (about 85–120 px):**
+  - **LinkedIn:** the kind of link (post, article, newsletter, event) and the author handle, both from the link the web app already parses, plus the suggested title.
+  - **Other sites, from the toolbar:** the tab's title (minus a trailing " | Site") and icon. Chrome gives these to the extension under the existing `activeTab` permission when you click the button.
+  - **Right-clicked links** (the tab isn't that page): the suggested title and the site's initial.
+- **What it deliberately doesn't show:** no post text and no thumbnails. Getting them would mean reading the page (on LinkedIn, extracting post content) or adding the `scripting` permission. LinkedIn tab titles are never used, because they contain post text. Favicons are loaded only over https (or as data: images), and a broken one falls back to the initial.
+- **Composer:**
+  - The title is editable and preselected. It's empty with a prompt when there's nothing better than the host.
+  - Collections use a styled native select showing the collection's colour or emoji, so it stays fully keyboard and screen-reader accessible.
+  - Tags are chips: Enter or comma adds, Backspace removes the last, duplicates are skipped case-insensitively, up to 20, with your tags offered as autocomplete. Enter in the tag field never submits.
+  - Notes are collapsed behind "Add a note".
+- **No quick "new collection":** the extension API (`/api/v1`) has no endpoint for it. Adding one would change the API contract, so it's left for your go-ahead.
+- **Save states:** Save to Postshelf → Saving… (spinner, button locked) → Saved to Postshelf (animated check, link to the item). If the server reports the link was already there, the popup says so instead. Errors keep the form, say nothing was saved and allow retry. Ctrl+Enter saves. A revoked or expired token shows "connection has ended" on the Connect screen.
+- **Header and footer:** a Library shortcut sits in the header. The footer shows the account email muted, with Disconnect in a ••• menu.
+- **Privacy wording:** updated in the extension README, the Connect screen and the privacy page to mention the tab title and icon.

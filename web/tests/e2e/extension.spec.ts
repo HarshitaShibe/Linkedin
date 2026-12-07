@@ -74,13 +74,47 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   const postUrl = "https://www.linkedin.com/posts/janedoe_cold-email-templates-that-work-activity-7444444444444444444-AbCd";
   await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent(postUrl)}&window=1`);
   await expect(popup.getByLabel("Title")).toHaveValue("Cold email templates that work");
+  // Preview: source and author handle from the link; no post text is shown.
+  const preview = popup.getByRole("article", { name: "Link to save" });
+  await expect(preview).toContainText("LinkedIn post · janedoe");
+  await expect(preview).toContainText("Cold email templates that work");
   await popup.getByLabel("Collection").selectOption({ label: "From extension" });
-  await popup.getByLabel(/^Tags/).fill("sales, #outreach");
-  await popup.getByLabel(/^Notes/).fill("Saved from the extension");
-  await popup.setViewportSize({ width: 360, height: 520 });
+
+  // Tag chips: comma and Enter add, duplicates are skipped, Backspace removes the last.
+  const tags = popup.getByLabel("Tags", { exact: true });
+  const chips = popup.getByRole("list", { name: "Added tags" }).getByRole("listitem");
+  await tags.fill("sales, SALES, temp");
+  await tags.press("Enter");
+  await expect(chips).toHaveText(["#sales", "#temp"]);
+  await tags.press("Backspace");
+  await expect(chips).toHaveText(["#sales"]);
+  await tags.fill("#outreach");
+  await tags.press("Enter");
+  await popup.getByRole("button", { name: "Remove tag sales" }).click();
+  await tags.fill("sales");
+  await tags.press(",");
+  await expect(chips).toHaveText(["#outreach", "#sales"]);
+
+  // Notes start collapsed.
+  await expect(popup.getByLabel("Notes", { exact: true })).toBeHidden();
+  await popup.getByRole("button", { name: "Add a note" }).click();
+  await expect(popup.getByLabel("Notes", { exact: true })).toBeFocused();
+  await expect(popup.getByRole("button", { name: "Add a note" })).toBeHidden();
+  await popup.getByLabel("Notes", { exact: true }).fill("Saved from the extension");
+
+  // An empty title is explained, not sent.
+  await popup.getByLabel("Title").fill("");
+  await popup.getByRole("button", { name: "Save to Postshelf" }).click();
+  await expect(popup.getByRole("alert")).toHaveText("Add a title so you can find this later.");
+  await popup.getByLabel("Title").fill("Cold email templates that work");
+
+  await popup.setViewportSize({ width: 360, height: 600 });
   await popup.screenshot({ path: test.info().outputPath("popup-form.png") });
-  await popup.getByRole("button", { name: "Save post" }).click();
-  await expect(popup.getByRole("heading", { name: "Saved to your library" })).toBeVisible();
+  // Ctrl+Enter saves.
+  await popup.getByLabel("Title").press("Control+Enter");
+  await expect(popup.getByRole("heading", { name: "Saved to Postshelf" })).toBeVisible();
+  await popup.waitForTimeout(600); // let the checkmark finish drawing
+  await popup.screenshot({ path: test.info().outputPath("popup-saved.png") });
 
   // Same post via the feed URL form → duplicate.
   await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("https://www.linkedin.com/feed/update/urn:li:activity:7444444444444444444/")}`);
@@ -120,10 +154,10 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(popup.getByText(panelPost)).toBeVisible();
   await popup.getByLabel("Title").fill("Saved from the side panel");
   await popup.getByLabel("Collection").selectOption({ label: "From extension" });
-  await popup.getByLabel(/^Tags/).fill("panel");
+  await popup.getByLabel("Tags", { exact: true }).fill("panel");
   await popup.screenshot({ path: test.info().outputPath("panel-form.png") });
-  await popup.getByRole("button", { name: "Save post" }).click();
-  await expect(popup.getByRole("heading", { name: "Saved to your library" })).toBeVisible();
+  await popup.getByRole("button", { name: "Save to Postshelf" }).click();
+  await expect(popup.getByRole("heading", { name: "Saved to Postshelf" })).toBeVisible();
 
   // Where the URL came from is shown; LinkedIn post detection shows a waiting state first.
   const handOver = (pending: object) => sw.evaluate((p) => chrome.storage.session.set({ pendingUrl: { ...p, at: Date.now() } }), pending);
@@ -148,8 +182,10 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(popup.getByText("https://news.example.org/2026/12/ai-hiring-trends?id=4")).toBeVisible();
   await expect(popup.getByText("Removed tracking: utm_source")).toBeVisible();
   await expect(popup.getByLabel("Title")).toHaveValue("Ai hiring trends");
-  await popup.getByRole("button", { name: "Save post" }).click();
-  await expect(popup.getByRole("heading", { name: "Saved to your library" })).toBeVisible();
+  await expect(popup.getByRole("article", { name: "Link to save" })).toContainText("news.example.org");
+  await popup.screenshot({ path: test.info().outputPath("popup-website.png") });
+  await popup.getByRole("button", { name: "Save to Postshelf" }).click();
+  await expect(popup.getByRole("heading", { name: "Saved to Postshelf" })).toBeVisible();
 
   // Local/private addresses are refused.
   await popup.goto(panelUrl);
@@ -183,6 +219,7 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(page.getByText(/Token revoked/)).toBeVisible();
   await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent(postUrl)}`);
   await expect(popup.getByRole("heading", { name: "Connect your library" })).toBeVisible();
+  await expect(popup.getByText(/connection to Postshelf has ended/)).toBeVisible();
 });
 
 const MOCK_FEED = `<!doctype html><html><body>

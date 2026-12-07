@@ -1,7 +1,7 @@
 # Postshelf browser extension (Chrome / Edge, Manifest V3)
 
 Saves the LinkedIn post you're looking at to your Postshelf library: title, notes, collection and tags.
-It stores **the link only**. It never reads the page, your LinkedIn cookies or your LinkedIn account.
+It stores **the link and what you write**. It never reads page content, your LinkedIn cookies or your LinkedIn account.
 
 ## Load it (development)
 
@@ -26,10 +26,10 @@ It stores **the link only**. It never reads the page, your LinkedIn cookies or y
     - Unsupported links are explained.
   - Next: the save form (title, collection, tags, notes) → **Save post** → saved confirmation. If a short link can't be resolved, you can still save it, with a warning.
   - If nothing you clicked has a web address (e.g. a browser page), the panel says so and lets you paste one.
-- **Toolbar button / Alt+Shift+S** on any page: the popup shows the page URL with a suggested title, plus a collection picker, tags (comma separated, with autocomplete from your tags), notes and **Save post** (Ctrl+Enter also saves).
+- **Toolbar button / Alt+Shift+S** on any page: the popup opens with a preview card. For LinkedIn it shows the kind of link (post, article…) and the author handle from the link. For other sites it shows the site, the page title and its icon. For a right-clicked link it shows the site's initial. There's no post text or thumbnail, because those would have to be read from the page. Below the card: an editable title (the page title or one suggested from the link), a collection picker, tag chips (Enter or comma adds, Backspace removes the last, duplicates are skipped, your existing tags autocomplete), a collapsed "Add a note", and **Save to Postshelf** (Ctrl+Enter also saves). It shows Saving…, then Saved with a link to the item, Already saved if it was there, or the error with nothing saved.
 - **Already saved?** The popup recognises the same post across URL forms (`/posts/…-activity-<id>`, `/feed/update/urn:li:activity:<id>`, and others) and shows "Already saved" with a link to it.
 - **Not a post** (a profile page, for example): the popup says so and lets you paste a post URL by hand.
-- **Disconnect** in the popup footer forgets the token. Revoking the token in the web app (Settings → Browser extension) also disconnects the extension the next time it makes a request.
+- **Disconnect** is in the footer's ••• menu and forgets the token. Revoking the token in the web app (Settings → Browser extension) also disconnects the extension the next time it makes a request; the popup then says the connection has ended and offers Connect.
 
 ## How it connects (security)
 
@@ -42,7 +42,7 @@ It stores **the link only**. It never reads the page, your LinkedIn cookies or y
 
 | Permission | Why |
 |---|---|
-| `activeTab` | Read the **URL** of the current tab, only when you click the button or use the shortcut. |
+| `activeTab` | Read the **URL, title and icon** of the current tab, only when you click the button or use the shortcut. The title and icon fill the preview and the suggested title; they are never used on LinkedIn, whose tab titles contain post text. |
 | `storage` | Keep the token and your last-used collection. |
 | `contextMenus` | The "Save to Postshelf" right-click item, everywhere on http(s) pages. |
 | `sidePanel` | Show the save flow in Chrome's side panel after a right-click. |

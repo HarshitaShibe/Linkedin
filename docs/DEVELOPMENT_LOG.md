@@ -160,3 +160,9 @@ See PROJECT_STATUS.md › Prioritised task list.
 - New `/notes` page and a "My Notes" sidebar link. It lists every note you've written, newest first, with search. In a workspace it shows your private notes and the team notes, labelled, with a filter.
 - `getNotes` in `server/queries.ts` runs under RLS; there's no schema change.
 - Tests: E2E checks in the library and collaboration specs, including that another member's private note never shows.
+
+## 2026-12-07: Extension popup redesign (D-035)
+- New popup look in the web app's design tokens, with light and dark modes: preview card, refined title field, collection selector with colour marks, tag chips, collapsible notes, a save button with spinner, success, duplicate and error states, a Library shortcut, and Disconnect in a footer menu.
+- `extension/src/preview.js` holds the pure preview and tag helpers. The extension API, permissions and side-panel flow are unchanged.
+- Fixed in passing: the `hidden` attribute lost to `display` rules in the new CSS (the "Add a note" button stayed visible). A global `[hidden]` rule fixes it.
+- Tests: 10 unit tests for the helpers. The extension E2E now covers the preview, chips (comma, Enter, duplicates, Backspace, remove button), collapsed notes, the empty-title error, Ctrl+Enter save and the expired-connection message. It saves screenshots of the form, the website preview and the saved state.

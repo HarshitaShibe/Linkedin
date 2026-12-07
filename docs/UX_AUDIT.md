@@ -110,3 +110,14 @@ Found while fixing: in a workspace, the Save form's notice that notes are visibl
 | The collection name and the date competed in the card's top line. | The top line is source · author · date. The collection is a chip next to the tags. |
 | Nothing said what happens if a saved LinkedIn post is deleted. | The post page says Postshelf keeps the link and your notes, not a copy, and what that means. |
 | "All posts" and "Dashboard" undersold a library that holds papers, repositories and videos. | "Library" and "Overview", with item counts. |
+
+## Extension popup (2026-12-07, D-035)
+
+| Issue | Change |
+|---|---|
+| The popup was a plain stacked form; the link was a grey monospace line. | A preview card at the top shows the source, the title and the link, with a LinkedIn mark, the site icon or the site's initial. |
+| Tags were one comma-separated text field. | Chips: Enter or comma adds, Backspace removes the last, × removes any, duplicates are skipped. |
+| A notes box always took space. | "Add a note" opens it when wanted. |
+| The save button said "Save post" and only changed to "Saving…". | "Save to Postshelf", with a spinner while saving, an animated check on success, and a clear message for duplicates and errors. |
+| Disconnect sat beside the email, as prominent as the main action. | It's in a ••• menu in a muted footer. |
+| An expired token silently showed the Connect screen. | The Connect screen says the connection ended and why. |

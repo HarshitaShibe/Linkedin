@@ -6,7 +6,7 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **106 / 106** passed (18 files) |
+| Unit | `npm test` | ✅ **116 / 116** passed (19 files) |
 | Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion, link source) | `npm run test:integration` | ✅ **92 / 92** passed (10 files) |
 | End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **18 / 18** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
@@ -23,6 +23,14 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 **My Notes (2026-12-07, D-034)**
 - E2E `library.spec.ts`: a note written on the post page appears in My Notes, with its item; search finds it, and a search that matches nothing shows "No notes match".
 - E2E `collaboration.spec.ts`: in a workspace, the editor sees their private note marked Private; the owner's My Notes shows no notes, and never the editor's private text.
+
+**Extension popup (2026-12-07, D-035)**
+- Unit `extension-preview.test.ts`:
+  - LinkedIn previews use the link's kind and author handle and never the tab's title (which holds post text).
+  - Other sites use the tab title without the site suffix, plus the https favicon; a right-clicked link gets a monogram.
+  - Missing metadata falls back to the host, with an empty title field.
+  - Pages are compared without fragment or trailing slash; tags are normalised, duplicates skipped, at most 20.
+- E2E `extension.spec.ts`: preview text; tag chips by comma, Enter, Backspace and remove button with duplicates skipped; notes collapsed until "Add a note"; empty-title error; Ctrl+Enter save and "Saved to Postshelf"; website preview; expired connection message after revoking. Screenshots: `popup-form.png`, `popup-website.png`, `popup-saved.png`.
 
 **Unit (Vitest + Testing Library)**
 - `linkedin-url`: share vs feed vs mobile vs country-subdomain URLs collapse to one key; URL-encoded URNs; ugcPost/share URNs; articles/newsletters/events; tracking params stripped; rejects look-alike hosts (`linkedin.com.evil.com`), credentials in URL, `lnkd.in`, profile/feed pages, `javascript:`, >2048 chars; title + author suggestions.
