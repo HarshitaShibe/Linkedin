@@ -113,17 +113,94 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   // Ctrl+Enter saves.
   await popup.getByLabel("Title").press("Control+Enter");
   await expect(popup.getByRole("heading", { name: "Saved to Postshelf" })).toBeVisible();
+  await expect(popup.getByText("LinkedIn", { exact: true })).toBeVisible(); // source label
+  await expect(popup.getByText("Cold email templates that work")).toBeVisible();
+  // One primary action, no decorative arrows.
+  await expect(popup.getByRole("link", { name: "View in Library", exact: true })).toBeVisible();
+  await expect(popup.locator("main")).not.toContainText("↗");
+  await expect(popup.getByRole("link", { name: "Library", exact: true })).toBeVisible();
   await popup.waitForTimeout(600); // let the checkmark finish drawing
   await popup.screenshot({ path: test.info().outputPath("popup-saved.png") });
 
   // Same post via the feed URL form → duplicate.
   await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("https://www.linkedin.com/feed/update/urn:li:activity:7444444444444444444/")}`);
-  await expect(popup.getByRole("heading", { name: "Already saved" })).toBeVisible();
+  await expect(popup.getByRole("heading", { name: "Already in your library" })).toBeVisible();
   await expect(popup.getByText("Cold email templates that work")).toBeVisible();
+  await expect(popup.getByRole("link", { name: "Open in Library", exact: true })).toBeVisible();
+  await expect(popup.locator("main")).not.toContainText("↗");
 
-  // Non-post URLs are explained.
-  await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("https://www.linkedin.com/in/someone/")}`);
-  await expect(popup.getByRole("heading", { name: "Can't save this link" })).toBeVisible();
+  // LinkedIn pages that aren't one post (served from local mocks; real LinkedIn is never contacted).
+  await context.route("https://www.linkedin.com/**", (route) => {
+    const body = LINKEDIN_MOCKS[route.request().url()];
+    return body ? route.fulfill({ status: 200, contentType: "text/html", body }) : route.abort();
+  });
+  const li = await context.newPage();
+  await li.setViewportSize({ width: 1000, height: 700 });
+  const openOn = async (url: string) => {
+    await li.goto(url);
+    await li.bringToFront();
+    const tabId = await sw.evaluate(async () => (await chrome.tabs.query({ active: true }))[0]?.id);
+    // The content script loads at document_idle; wait until it answers.
+    await expect
+      .poll(() => sw.evaluate((id) => chrome.tabs.sendMessage(id!, { type: "postshelf:posts-in-view" }).then(() => true, () => false), tabId))
+      .toBe(true);
+    const before = await li.content();
+    await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent(url)}&tab=${tabId}`);
+    return { tabId, before };
+  };
+
+  // The feed: the posts on screen are offered (IDs and positions only), the middle one first in focus.
+  const feedPage = await openOn("https://www.linkedin.com/feed/");
+  await expect(popup.getByRole("heading", { name: "This is your feed, not a single post" })).toBeVisible();
+  await expect(popup.getByText("Choose a post on your screen to save it.")).toBeVisible();
+  const choices = popup.getByRole("list", { name: "Posts on your screen" }).getByRole("button");
+  await expect(choices).toHaveCount(3);
+  await expect(choices.nth(0)).toContainText("Top of your screen");
+  await expect(choices.nth(1)).toContainText("Middle of your screen");
+  await expect(choices.nth(1)).toBeFocused();
+  await expect(choices.nth(2)).toContainText("Lower on your screen, partly visible");
+  await expect(popup.getByLabel("Or paste a post link")).toBeVisible();
+  await popup.screenshot({ path: test.info().outputPath("popup-linkedin-feed.png") });
+  expect(await li.content()).toBe(feedPage.before); // nothing on LinkedIn changed
+  await choices.nth(1).click();
+  await expect(popup.getByText("https://www.linkedin.com/feed/update/urn:li:activity:7555555555555555552/")).toBeVisible();
+  await expect(popup.getByText("Middle of your screen: the post you chose.")).toBeVisible();
+  await popup.getByLabel("Title").fill("Picked from the feed");
+  await popup.getByRole("button", { name: "Save to Postshelf" }).click();
+  await expect(popup.getByRole("heading", { name: "Saved to Postshelf" })).toBeVisible();
+  await expect(popup.getByText("LinkedIn", { exact: true })).toBeVisible();
+
+  // A company page with one post on screen: straight to saving it.
+  await openOn("https://www.linkedin.com/company/acme/");
+  await expect(popup.getByLabel("Title")).toBeVisible();
+  await expect(popup.getByText("The post on your screen.")).toBeVisible();
+  await expect(popup.getByText("https://www.linkedin.com/feed/update/urn:li:activity:7666666666666666661/")).toBeVisible();
+
+  // A profile with no post in view: explained, with the manual fallback. Never "can't be saved".
+  await openOn("https://www.linkedin.com/in/someone/");
+  await expect(popup.getByRole("heading", { name: "This is a profile, not a single post" })).toBeVisible();
+  await expect(popup.getByText(/Scroll a post into view and open Postshelf again/)).toBeVisible();
+  await expect(popup.getByRole("list", { name: "Posts on your screen" })).toHaveCount(0);
+  await expect(popup.getByLabel("Or paste a post link")).toBeFocused();
+  await popup.screenshot({ path: test.info().outputPath("popup-linkedin-profile.png") });
+  // The paste fallback works; an already-saved post is recognised.
+  await popup.getByLabel("Or paste a post link").fill("https://www.linkedin.com/feed/update/urn:li:activity:7555555555555555552/");
+  await popup.getByLabel("Or paste a post link").press("Enter");
+  await expect(popup.getByRole("heading", { name: "Already in your library" })).toBeVisible();
+  await expect(popup.getByText("Picked from the feed")).toBeVisible();
+
+  // Messages: never asked about, never read.
+  await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("https://www.linkedin.com/messaging/thread/123/")}`);
+  await expect(popup.getByRole("heading", { name: "Messages aren't saved" })).toBeVisible();
+
+  // A LinkedIn tab Postshelf can't talk to (e.g. open since before install): reload advice.
+  await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("https://www.linkedin.com/feed/")}&tab=999999`);
+  await expect(popup.getByText(/Reload this tab so Postshelf can see the posts on it/)).toBeVisible();
+  await li.close();
+
+  // A link that can't be saved at all.
+  await popup.goto(`chrome-extension://${EXTENSION_ID}/src/popup.html?url=${encodeURIComponent("http://localhost:9/private")}`);
+  await expect(popup.getByRole("heading", { name: "This link can't be saved" })).toBeVisible();
 
   // Side panel (what the "Save to Postshelf" context menu opens). The API exists in this browser.
   expect(await sw.evaluate(() => typeof chrome.sidePanel?.open)).toBe("function");
@@ -218,11 +295,12 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await popup.getByRole("button", { name: "Continue" }).click();
   await expect(popup.getByText("Links to local or private addresses can't be saved.")).toBeVisible();
 
-  // An invalid pasted link is explained, with a way to fix it.
+  // A pasted LinkedIn profile link is explained, with a way to fix it.
   await popup.goto(panelUrl);
   await popup.getByLabel("Link", { exact: true }).fill("https://www.linkedin.com/in/someone/");
   await popup.getByRole("button", { name: "Continue" }).click();
-  await expect(popup.getByRole("heading", { name: "Can't save this link" })).toBeVisible();
+  await expect(popup.getByRole("heading", { name: "This is a profile, not a single post" })).toBeVisible();
+  await expect(popup.getByLabel("Or paste a post link")).toBeVisible();
 
   // Both saves are in the web library with their tags and collection.
   await page.goto(`${baseURL}/posts`);
@@ -249,6 +327,29 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(popup.getByRole("heading", { name: "Connect your library" })).toBeVisible();
   await expect(popup.getByText(/connection to Postshelf has ended/)).toBeVisible();
 });
+
+// Local stand-ins for LinkedIn pages: post cards of real height, so "on screen" is meaningful.
+const card = (attr: string, n: string, extra = "") =>
+  `<div ${attr} style="height:280px;margin:0 0 20px;border:1px solid #ccc;box-sizing:border-box"><a href="https://www.linkedin.com/in/author${n}/">Author</a><p>Post ${n}</p>${extra}</div>`;
+const LINKEDIN_MOCKS: Record<string, string> = {
+  // Three cards in a 700px window: top, middle (with a comment and a reshared post inside), and one mostly below the fold.
+  "https://www.linkedin.com/feed/": `<!doctype html><html><body style="margin:0"><main><div role="feed">
+    ${card('data-urn="urn:li:activity:7555555555555555551"', "1")}
+    ${card(
+      'data-urn="urn:li:activity:7555555555555555552"',
+      "2",
+      '<div data-id="urn:li:comment:(urn:li:activity:7555555555555555552,7999)">A comment</div><div data-urn="urn:li:activity:7555555555555555509">Reshared post</div>',
+    )}
+    ${card('data-urn="urn:li:activity:7555555555555555553"', "3")}
+    ${card('data-urn="urn:li:activity:7555555555555555554"', "4")}
+  </div></main></body></html>`,
+  "https://www.linkedin.com/company/acme/": `<!doctype html><html><body style="margin:0"><main><h1>Acme</h1><div style="height:200px"></div>
+    <article style="height:300px"><a href="/feed/update/urn:li:activity:7666666666666666661/">3d</a><p>Company post</p></article>
+    <div style="height:900px"></div></main></body></html>`,
+  "https://www.linkedin.com/in/someone/": `<!doctype html><html><body style="margin:0"><main><h1>Someone</h1><p>About</p>
+    <div style="height:1400px"></div>
+    <div data-urn="urn:li:activity:7777777777777777771" style="height:300px">Far below the fold</div></main></body></html>`,
+};
 
 const MOCK_FEED = `<!doctype html><html><body>
   <main class="feed">

@@ -72,6 +72,7 @@ export function buildPreview(lookup, tab) {
     title: suggestedTitle || host || lookup.url,
     titleIsFallback: !suggestedTitle,
     suggestedTitle,
+    titleFromTab: Boolean(tabTitle),
     icon,
   };
 }
@@ -91,4 +92,75 @@ export function addTags(current, input, max = 20) {
     if (!next.some((t) => t.toLowerCase() === tag.toLowerCase())) next.push(tag);
   }
   return next;
+}
+
+// ---------------------------------------------------------------------------
+// LinkedIn pages that aren't a single post (feed, profile, company page…)
+
+/** What kind of LinkedIn page a URL is, from its path alone. */
+export function linkedInPageKind(url) {
+  let path;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return "page";
+  }
+  if (/^\/feed\/hashtag\//.test(path)) return "hashtag";
+  if (/^\/(feed\/?)?$/.test(path)) return "feed";
+  if (/^\/in\//.test(path)) return "profile";
+  if (/^\/(company|showcase|school)\//.test(path)) return "company";
+  if (/^\/groups\//.test(path)) return "group";
+  if (/^\/search\//.test(path)) return "search";
+  if (/^\/jobs\//.test(path)) return "jobs";
+  if (/^\/messaging\//.test(path)) return "messaging";
+  return "page";
+}
+
+export const LINKEDIN_PAGE_HEADINGS = {
+  feed: "This is your feed, not a single post",
+  profile: "This is a profile, not a single post",
+  company: "This is a company page, not a single post",
+  group: "This is a group, not a single post",
+  hashtag: "This is a hashtag feed, not a single post",
+  search: "These are search results, not a single post",
+  jobs: "This is a job page, not a post",
+  messaging: "Messages aren't saved",
+  page: "This LinkedIn page isn't a single post",
+};
+
+/** Can this kind of page show posts the popup may offer? (Never messages.) */
+export const mayShowPosts = (kind) => kind !== "messaging" && kind !== "jobs";
+
+/**
+ * Where a post card sits on screen, in words: "Middle of your screen", "Top of your screen",
+ * "Lower on your screen", plus "partly visible" when most of it is off screen.
+ * @param {{ top: number, bottom: number, visible: number, viewport: number }} post
+ */
+export function describePosition(post) {
+  const vh = post.viewport || 1;
+  const top = Math.max(post.top, 0);
+  const bottom = Math.min(post.bottom, vh);
+  const centre = (top + bottom) / 2 / vh;
+  const where = centre < 0.36 ? "Top of your screen" : centre <= 0.64 ? "Middle of your screen" : "Lower on your screen";
+  const height = Math.max(post.bottom - post.top, 1);
+  return post.visible / height < 0.5 ? `${where}, partly visible` : where;
+}
+
+/** The post you're most likely looking at: the one across the middle of the screen, else the most visible. */
+export function mainPostIndex(posts) {
+  if (!posts.length) return -1;
+  const mid = posts.findIndex((p) => p.top <= p.viewport / 2 && p.bottom >= p.viewport / 2);
+  if (mid >= 0) return mid;
+  let best = 0;
+  posts.forEach((p, i) => (p.visible > posts[best].visible ? (best = i) : null));
+  return best;
+}
+
+const SAVED_LABELS = { linkedin: "LinkedIn", paper: "Paper", github: "GitHub", youtube: "YouTube", article: "Website" };
+
+/** The small source label on the "Saved" screen: the preview's type when known, else the link's source. */
+export function savedLabel(lookup, previewLabel) {
+  if (lookup?.isLinkedIn) return "LinkedIn";
+  if (previewLabel) return previewLabel;
+  return SAVED_LABELS[lookup?.source] ?? "Website";
 }

@@ -13,3 +13,4 @@ export const setPostPosition = safeAction(server.setPostPosition);
 export const deletePost = safeAction(server.deletePost);
 export const markOpened = safeAction(server.markOpened);
 export const setNotes = safeAction(server.setNotes);
+export const refreshPostPreview = safeAction(server.refreshPostPreview);

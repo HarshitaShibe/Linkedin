@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { intakeLink } from "@/server/link-intake";
+import { sourceOfUrl } from "@/lib/source";
 import { apiClient, bearerToken, fromDbError, json, tokenRateGate, unauthorized } from "@/server/api-v1";
 
 /**
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
     kind: link.kind,
     host: link.host,
     isLinkedIn: link.isLinkedIn,
+    source: sourceOfUrl(link.url),
     removedParams: link.removedParams,
     suggestedTitle: link.suggestedTitle,
     author: link.author,

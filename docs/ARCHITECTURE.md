@@ -135,6 +135,8 @@ popup / context menu ──Bearer psk_…──▶ /api/v1/* (Next.js route, pub
   - `GET /api/v1/posts/lookup?url=` validates with the shared `parseLinkedInUrl` and returns the suggested title and an existing duplicate.
   - `POST /api/v1/posts` saves (201), or returns the existing post (200, `duplicate: true`).
   - `POST /api/v1/collections` creates a personal collection (201), or returns the one with that name (200, `existing: true`).
+  - `GET /api/v1/posts/preview?url=` returns the link's public preview, its type label and facts line (D-037); LinkedIn links get none.
+- **Link previews** (D-037): `server/safe-fetch.ts` (SSRF-guarded GET), `server/link-metadata.ts` (per-type fetchers plus a short cache), `lib/link-preview.ts` (parsing, validation, display). Stored in `saved_posts.preview` after the response, with the saver's own access.
   - Errors map to 400/401/429.
 - **Tokens:** hashed with SHA-256, shown once, and listed/revoked in Settings → Browser extension. A revoked token gets a 401 response, and the popup then shows Connect again.
 

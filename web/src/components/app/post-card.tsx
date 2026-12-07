@@ -28,6 +28,8 @@ import { excerpt } from "@/lib/search-query";
 import { Highlighted } from "./search-ui";
 import { SourceBadge } from "./source-badge";
 import { isSource, sourceOfUrl } from "@/lib/source";
+import { hasPreviewContent, parseStoredPreview } from "@/lib/link-preview";
+import { PreviewFacts, PreviewImage } from "./resource-preview";
 
 export function usePostActions(post: PostWithRelations) {
   const [pending, startTransition] = useTransition();
@@ -105,6 +107,10 @@ export function PostCard({
   const { openEditPost, space } = useLibrary();
   const link = linkInfo(post.url);
   const source = isSource(post.source) ? post.source : sourceOfUrl(post.url);
+  const parsedPreview = link.isLinkedIn ? null : parseStoredPreview(post.preview);
+  const preview = hasPreviewContent(parsedPreview) ? parsedPreview : null;
+  // Your own description comes first; otherwise the page's.
+  const description = post.description || preview?.description || null;
 
   const meta = (
     <div className={cn("flex min-w-0 items-center gap-2 text-xs text-faint", !compact && "mb-1.5")}>
@@ -243,6 +249,7 @@ export function PostCard({
         <div className="min-w-0 flex-1">
           {title}
           <div className="mt-0.5">{meta}</div>
+          {preview && <PreviewFacts preview={preview} host={link.host} className="mt-0.5 hidden sm:block" />}
           {noteMatch && (
             <p className="mt-1 line-clamp-1 text-[12.5px] text-muted">
               <span className="font-medium text-faint">In your notes: </span>
@@ -271,9 +278,10 @@ export function PostCard({
         <div className="min-w-0 flex-1">
           {meta}
           {title}
-          {post.description && (
+          {preview && <PreviewFacts preview={preview} host={link.host} className="mt-0.5" />}
+          {description && (
             <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">
-              <Highlighted text={post.description} terms={highlight} />
+              <Highlighted text={description} terms={highlight} />
             </p>
           )}
           {noteMatch && (
@@ -283,6 +291,7 @@ export function PostCard({
             </p>
           )}
         </div>
+        {preview?.image && <PreviewImage preview={preview} className="mt-0.5" />}
         {star}
       </div>
 

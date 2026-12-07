@@ -1,6 +1,16 @@
 import { ApiError, api } from "./api.js";
 import { DEFAULT_APP_ORIGIN } from "./config.js";
-import { addTags, buildPreview } from "./preview.js";
+import {
+  addTags,
+  buildPreview,
+  describePosition,
+  LINKEDIN_PAGE_HEADINGS,
+  linkedInPageKind,
+  mainPostIndex,
+  mayShowPosts,
+  savedLabel,
+} from "./preview.js";
+import { isLinkedInNonPost } from "./capture.js";
 
 const view = document.getElementById("view");
 const footer = document.getElementById("footer");
@@ -41,11 +51,77 @@ function showError(message, retry) {
   });
 }
 
-/** The link to save in the toolbar popup, plus the tab's title and favicon (activeTab) for the preview. */
+/**
+ * The link to save in the toolbar popup, plus the tab's title and favicon (activeTab) for the
+ * preview, and its id (to ask a LinkedIn page which posts are on screen). `?tab=` names the tab
+ * explicitly (used when the popup is opened as a page).
+ */
 async function currentTab() {
-  if (params.get("url")) return { url: params.get("url"), tab: null };
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return { url: tab?.url ?? "", tab: tab ? { url: tab.url, title: tab.title, favIconUrl: tab.favIconUrl } : null };
+  if (params.get("url")) return { url: params.get("url"), tab: null, tabId: Number(params.get("tab")) || null };
+  const named = Number(params.get("tab"));
+  const tab = named ? await chrome.tabs.get(named).catch(() => null) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+  return { url: tab?.url ?? "", tab: tab ? { url: tab.url, title: tab.title, favIconUrl: tab.favIconUrl } : null, tabId: tab?.id ?? null };
+}
+
+/**
+ * Ask the LinkedIn tab which post cards are on screen (linkedin-post.js answers with their
+ * public IDs and positions only). null when the page can't answer, e.g. it was open before
+ * Postshelf was installed.
+ */
+async function postsOnScreen(tabId) {
+  if (!tabId) return null;
+  try {
+    const res = await chrome.tabs.sendMessage(tabId, { type: "postshelf:posts-in-view" });
+    return Array.isArray(res?.posts) ? res.posts : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A LinkedIn page that isn't one post: offer the posts on screen, or a pasted link. */
+async function showLinkedInPage(session, url, tabId) {
+  const kind = linkedInPageKind(url);
+  const posts = mayShowPosts(kind) ? await postsOnScreen(tabId) : [];
+  // One post on screen: that's the one. Go straight to saving it.
+  if (posts?.length === 1) return start(session, posts[0].url, null, { origin: "The post on your screen." });
+
+  render("tpl-linkedin-page", (n) => {
+    slot(n, "heading").textContent = LINKEDIN_PAGE_HEADINGS[kind];
+    const reason = slot(n, "reason");
+    if (kind === "messaging") reason.textContent = "Postshelf never reads your messages. Open the post you want, or paste its link.";
+    else if (kind === "jobs") reason.textContent = "Postshelf saves posts. To keep a job, open a post about it, or paste a post link.";
+    else if (posts?.length) reason.textContent = "Choose a post on your screen to save it.";
+    else if (posts === null && tabId) reason.textContent = "Reload this tab so Postshelf can see the posts on it, or right-click a post and choose Save to Postshelf.";
+    else reason.textContent = "Scroll a post into view and open Postshelf again, or right-click a post and choose Save to Postshelf.";
+
+    if (posts?.length) {
+      const list = slot(n, "choices");
+      const main = mainPostIndex(posts);
+      posts.forEach((post, i) => {
+        const li = document.createElement("li");
+        const button = Object.assign(document.createElement("button"), { type: "button", className: i === main ? "choice main" : "choice" });
+        const thumb = Object.assign(document.createElement("span"), { className: "thumb linkedin", textContent: "in" });
+        thumb.setAttribute("aria-hidden", "true");
+        const text = Object.assign(document.createElement("span"), { className: "choice-text" });
+        text.append(
+          Object.assign(document.createElement("span"), { className: "choice-title", textContent: `Post ${i + 1}` }),
+          Object.assign(document.createElement("span"), { className: "choice-sub", textContent: describePosition(post) }),
+        );
+        button.append(thumb, text);
+        button.insertAdjacentHTML("beforeend", '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>');
+        button.addEventListener("click", () => start(session, post.url, null, { origin: `${describePosition(post).split(",")[0]}: the post you chose.` }));
+        li.append(button);
+        list.append(li);
+      });
+      slot(n, "choices-wrap").hidden = false;
+      queueMicrotask(() => list.querySelectorAll("button")[main]?.focus());
+    }
+    const input = n.querySelector("#manual-url");
+    const go = () => input.value.trim() && start(session, input.value.trim());
+    n.querySelector('[data-action="check"]').addEventListener("click", go);
+    input.addEventListener("keydown", (e) => e.key === "Enter" && go());
+    if (!posts?.length) queueMicrotask(() => input.focus());
+  });
 }
 
 function showNotPost(session, reason) {
@@ -269,27 +345,96 @@ function setupNotes(n) {
   });
 }
 
-function showSaved(session, id, title) {
+function showSaved(session, id, title, label) {
   render("tpl-saved", (s) => {
+    slot(s, "source").textContent = label;
     slot(s, "title").textContent = title;
     slot(s, "link").href = `${session.apiBase}/posts/${id}`;
+    queueMicrotask(() => slot(view, "link")?.focus());
   });
 }
 
-function showDuplicate(session, duplicate, message) {
+function showDuplicate(session, duplicate, { message, label } = {}) {
   render("tpl-duplicate", (n) => {
-    if (message) n.querySelector("p").textContent = message;
-    else slot(n, "title").textContent = duplicate.title;
+    slot(n, "title").textContent = duplicate.title ?? "";
+    slot(n, "title").hidden = !duplicate.title;
+    if (label) {
+      slot(n, "source").textContent = label;
+      slot(n, "source").hidden = false;
+    }
+    if (message) {
+      slot(n, "message").textContent = message;
+      slot(n, "message").hidden = false;
+    }
     slot(n, "link").href = `${session.apiBase}/posts/${duplicate.id}`;
   });
 }
 
-function showForm(session, library, lookup, tab) {
+/** Fill the preview card with the link's public metadata from the web app (D-037), when there is any. */
+async function enrichPreview(session, n, lookup, preview, form) {
+  if (lookup.isLinkedIn) return null;
+  let body;
+  try {
+    ({ body } = await api(session, `/posts/preview?url=${encodeURIComponent(lookup.url)}`));
+  } catch {
+    return null; // keep the basic preview; saving still works
+  }
+  const p = body?.preview;
+  // The form may have been left (saved, or another link opened) while this was loading.
+  if (!p || !form.isConnected) return body?.label ?? null;
+  if (p.title) {
+    slot(n, "preview-title").textContent = p.title;
+    slot(n, "preview-title").classList.remove("fallback");
+    // Use the page's own title unless you've typed one, or the tab already gave a good one.
+    if (!preview.titleFromTab && form.title.value.trim() === preview.suggestedTitle) form.title.value = p.title.slice(0, 200);
+  }
+  // "GitHub", "YouTube", "Paper · arxiv.org", "Article · example.com"; plain websites keep the host.
+  const host = (lookup.host ?? "").replace(/^www\./, "");
+  if (body.label && body.label !== "Website") {
+    slot(n, "source").textContent = ["GitHub", "YouTube"].includes(body.label) ? body.label : `${body.label} · ${host}`;
+  }
+  if (body.meta?.length) {
+    const meta = slot(n, "meta");
+    meta.textContent = body.meta
+      .filter((m, i) => !(p.youtube?.durationSeconds && p.image && i === body.meta.length - 1)) // shown on the thumbnail
+      .filter((m) => m !== p.title) // GitHub: "owner/repo" is already the title
+      .join(" · ");
+    meta.hidden = !meta.textContent;
+  }
+  if (p.description) {
+    slot(n, "desc").textContent = p.description;
+    slot(n, "desc").hidden = false;
+  }
+  const thumb = slot(n, "thumb");
+  const iconSrc = p.github?.avatar ?? (thumb.querySelector("img") ? null : p.favicon);
+  if (iconSrc) {
+    const img = Object.assign(document.createElement("img"), { alt: "", referrerPolicy: "no-referrer", className: p.github?.avatar ? "avatar" : "" });
+    img.addEventListener("load", () => thumb.replaceChildren(img), { once: true });
+    img.src = iconSrc;
+  }
+  if (p.image) {
+    const media = slot(n, "media");
+    media.style.aspectRatio = p.type === "youtube" ? "16 / 9" : "1.91 / 1";
+    const img = Object.assign(document.createElement("img"), { alt: "", referrerPolicy: "no-referrer" });
+    img.addEventListener("load", () => (media.hidden = false), { once: true });
+    img.addEventListener("error", () => media.remove(), { once: true });
+    img.src = p.image;
+    media.append(img);
+    if (p.youtube?.durationSeconds) media.append(Object.assign(document.createElement("span"), { className: "time", textContent: body.meta.at(-1) }));
+  }
+  return body.label ?? null;
+}
+
+function showForm(session, library, lookup, tab, origin) {
   render("tpl-form", (n) => {
     const form = n.querySelector("form");
     const preview = fillPreview(n, lookup, tab);
     const note = slot(n, "resolution");
-    if (lookup.resolution?.status === "resolved") {
+    let typeLabel = null;
+    if (origin) {
+      note.textContent = origin;
+      note.hidden = false;
+    } else if (lookup.resolution?.status === "resolved") {
       note.textContent = `Short link ${lookup.resolution.from} leads here.`;
       note.hidden = false;
     } else if (lookup.resolution?.status === "failed") {
@@ -339,8 +484,9 @@ function showForm(session, library, lookup, tab) {
           body: JSON.stringify({ url: lookup.url, originalUrl: lookup.originalUrl ?? null, title, notes: form.notes.value, collectionId: form.collection.value || null, tags }),
         });
         await chrome.storage.local.set({ lastCollectionId: form.collection.value || null });
-        if (body.duplicate) return showDuplicate(session, { id: body.id }, "This link was already in your library, so nothing new was added.");
-        showSaved(session, body.id, title);
+        const shown = savedLabel(lookup, typeLabel);
+        if (body.duplicate) return showDuplicate(session, { id: body.id }, { message: "It was already saved, so nothing new was added.", label: shown });
+        showSaved(session, body.id, title, shown);
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) return disconnect(EXPIRED);
         errorEl.textContent = `${err.message} Nothing was saved. Check it, then try again.`;
@@ -350,6 +496,7 @@ function showForm(session, library, lookup, tab) {
       }
     });
     queueMicrotask(() => (form.title.value ? form.title.select() : form.title.focus()));
+    enrichPreview(session, view, lookup, preview, form).then((l) => (typeLabel = l));
   });
 }
 
@@ -405,27 +552,30 @@ function showPending(session, pending) {
 
 const EXPIRED = "This browser's connection to Postshelf has ended: it was revoked or has expired. Connect again to keep saving.";
 
-async function start(session, url, tab = null) {
+async function start(session, url, tab = null, { tabId = null, origin = null } = {}) {
   const loading = Object.assign(document.createElement("div"), { className: "state" });
   loading.append(Object.assign(document.createElement("span"), { className: "spinner" }), Object.assign(document.createElement("p"), { className: "muted", textContent: "Checking the link…" }));
   view.replaceChildren(loading);
   try {
-    const [{ body: library }, { body: lookup }] = await Promise.all([
+    const linkedInPage = Boolean(url) && isLinkedInNonPost(url);
+    const [{ body: library }, lookupRes] = await Promise.all([
       api(session, "/me"),
-      api(session, `/posts/lookup?url=${encodeURIComponent(url)}`),
+      linkedInPage ? null : api(session, `/posts/lookup?url=${encodeURIComponent(url)}`),
     ]);
+    const lookup = lookupRes?.body;
     footer.hidden = false;
     document.getElementById("account").textContent = library.user?.email ?? "";
     const lib = document.getElementById("open-library");
     lib.href = `${session.apiBase}/posts`;
     lib.hidden = false;
 
+    if (linkedInPage) return showLinkedInPage(session, url, tabId);
     if (!lookup.valid) return showNotPost(session, url ? lookup.message : "Open a page, or paste a link below.");
-    if (lookup.duplicate) return showDuplicate(session, lookup.duplicate);
-    showForm(session, library, lookup, tab);
+    if (lookup.duplicate) return showDuplicate(session, lookup.duplicate, { label: savedLabel(lookup, null) });
+    showForm(session, library, lookup, tab, origin);
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) return disconnect(EXPIRED);
-    showError(err.message, () => start(session, url));
+    showError(err.message, () => start(session, url, tab, { tabId, origin }));
   }
 }
 
@@ -459,8 +609,8 @@ document.getElementById("disconnect").addEventListener("click", () => {
   const session = await getSession();
   if (!isPanel) {
     if (!session) return showConnect();
-    const { url, tab } = await currentTab();
-    return start(session, url, tab);
+    const { url, tab, tabId } = await currentTab();
+    return start(session, url, tab, { tabId });
   }
   // Side panel: show the URL step now, and again whenever another post is right-clicked
   // while the panel stays open.

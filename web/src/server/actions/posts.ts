@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { intakeLink, type Resolution } from "@/server/link-intake";
@@ -9,6 +10,10 @@ import { fail, ok, zodFieldErrors, type ActionResult } from "@/lib/action-result
 import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/server/auth";
 import { consumeRateLimit } from "@/server/rate-limit";
+import { getLinkPreview } from "@/server/link-metadata";
+import { isLinkedInHost } from "@/lib/linkedin-url";
+import { parseStoredPreview, type LinkPreview } from "@/lib/link-preview";
+import type { Json } from "@/lib/types/database";
 import { getCurrentSpace, VIEW_ONLY, type Space } from "@/server/workspace";
 
 const idSchema = z.uuid();
@@ -46,6 +51,28 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 function intake(supabase: Supabase, url: string, originalUrl?: string | null) {
   return intakeLink(String(url ?? ""), { originalUrl, allowResolve: () => consumeRateLimit(supabase, "link.resolve") });
+}
+
+/**
+ * Fetch and store a saved link's public preview (D-037) after the response is sent, with the
+ * user's own access (RLS). LinkedIn links are skipped: LinkedIn is never requested.
+ */
+function storePreviewLater(supabase: Supabase, postId: string, url: string) {
+  try {
+    if (isLinkedInHost(new URL(url).hostname)) return;
+  } catch {
+    return;
+  }
+  after(async () => {
+    const preview = await getLinkPreview(url, () => consumeRateLimit(supabase, "link.preview"));
+    if (preview === undefined) return;
+    const { error } = await supabase
+      .from("saved_posts")
+      .update({ preview: preview as Json, preview_fetched_at: new Date().toISOString() })
+      .eq("id", postId)
+      .eq("url", url); // unless the link was changed meanwhile
+    if (error) logger.error("posts.preview_store_failed", error);
+  });
 }
 
 export interface UrlCheck {
@@ -158,6 +185,7 @@ export async function createPost(input: PostInput): Promise<ActionResult<{ id: s
     }
   }
 
+  storePreviewLater(supabase, data.id, url.value.url);
   logger.info("posts.created", { userId: user.id });
   revalidateApp();
   return ok({ id: data.id }, "Post saved");
@@ -184,10 +212,13 @@ export async function updatePost(input: PostInput & { id: string }): Promise<Act
   if (workspaceId === undefined) return fail("Post not found.", { code: "not_found" });
   const dup = await findDuplicate(supabase, url.value.canonicalKey, workspaceId, v.id);
   if (dup) return duplicateFail(dup);
+  const { data: before } = await supabase.from("saved_posts").select("url").eq("id", v.id).maybeSingle();
+  const linkChanged = Boolean(before && before.url !== url.value.url);
 
   const { data, error } = await supabase
     .from("saved_posts")
     .update({
+      ...(linkChanged ? { preview: null, preview_fetched_at: null } : {}),
       url: url.value.url,
       original_url: url.value.originalUrl,
       canonical_key: url.value.canonicalKey,
@@ -214,6 +245,7 @@ export async function updatePost(input: PostInput & { id: string }): Promise<Act
     return fail("Could not update the post. Please try again.", { code: "server" });
   }
   if (!data) return fail("Post not found.", { code: "not_found" });
+  if (linkChanged) storePreviewLater(supabase, v.id, url.value.url);
 
   const tagError = await applyTags(supabase, v.id, v.tagIds);
   if (tagError) {
@@ -298,4 +330,34 @@ export async function markOpened(id: string): Promise<ActionResult<null>> {
   const { error } = await ctx.supabase.from("saved_posts").update({ last_opened_at: new Date().toISOString() }).eq("id", id);
   if (error) logger.warn("posts.mark_opened_failed", { code: error.code });
   return ok(null);
+}
+
+/**
+ * Fetch a saved link's preview now (D-037): for items saved before previews existed, or when
+ * the page has changed. Editors only (RLS); LinkedIn links never have one.
+ */
+export async function refreshPostPreview(id: string): Promise<ActionResult<{ preview: LinkPreview | null }>> {
+  const ctx = await authed();
+  if (!ctx) return fail("You're signed out. Sign in again.", { code: "unauthorized" });
+  if (!idSchema.safeParse(id).success) return fail("Post not found.", { code: "not_found" });
+  const { data: post } = await ctx.supabase.from("saved_posts").select("id,url").eq("id", id).maybeSingle();
+  if (!post) return fail("Post not found.", { code: "not_found" });
+  let linkedIn = false;
+  try {
+    linkedIn = isLinkedInHost(new URL(post.url).hostname);
+  } catch {
+    /* stored URLs are always valid */
+  }
+  if (linkedIn) return ok({ preview: null });
+  const preview = await getLinkPreview(post.url, () => consumeRateLimit(ctx.supabase, "link.preview"));
+  if (preview === undefined) return fail("Too many previews in the last minute. Try again shortly.", { code: "rate_limited" });
+  const { data, error } = await ctx.supabase
+    .from("saved_posts")
+    .update({ preview: preview as Json, preview_fetched_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) return fail("Only editors can update this item.", { code: "unauthorized" });
+  revalidateApp();
+  return ok({ preview: parseStoredPreview(preview) });
 }

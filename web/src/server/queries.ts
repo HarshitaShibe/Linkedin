@@ -47,7 +47,7 @@ function shapeSharing(c: RawSharing): CollectionSharing | null {
 export type TagWithCount = Tag & { post_count: number; created_at: string };
 
 const POST_SELECT =
-  "id,user_id,workspace_id,created_by,collection_id,url,original_url,source,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,in_inbox,created_at,updated_at,search_text," +
+  "id,user_id,workspace_id,created_by,collection_id,url,original_url,source,canonical_key,title,description,notes,author_name,is_favorite,is_archived,position,last_opened_at,in_inbox,created_at,updated_at,search_text,preview,preview_fetched_at," +
   "collection:collections(id,name,color,icon)," +
   "post_tags(tag:tags(id,name,color))";
 

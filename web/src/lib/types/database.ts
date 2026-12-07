@@ -245,14 +245,14 @@ isOneToOne: false
                   ]
                 },"saved_posts": {
                   Row: {
-                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"in_inbox": boolean,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"search_text": string | null,"search_tsv": unknown,"source": string | null,"title": string,"updated_at": string,"url": string,"user_id": string,"workspace_id": string | null
+                    "author_name": string | null,"canonical_key": string,"collection_id": string | null,"created_at": string,"created_by": string | null,"description": string | null,"id": string,"in_inbox": boolean,"is_archived": boolean,"is_favorite": boolean,"last_opened_at": string | null,"notes": string | null,"original_url": string | null,"position": number,"preview": Json | null,"preview_fetched_at": string | null,"search_text": string | null,"search_tsv": unknown,"source": string | null,"title": string,"updated_at": string,"url": string,"user_id": string,"workspace_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"search_tsv"?: never,"source"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string,"workspace_id"?: string | null
+                    "author_name"?: string | null,"canonical_key": string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"preview"?: Json | null,"preview_fetched_at"?: string | null,"search_text"?: never,"search_tsv"?: never,"source"?: never,"title": string,"updated_at"?: string,"url": string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Update: {
-                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"search_text"?: never,"search_tsv"?: never,"source"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"workspace_id"?: string | null
+                    "author_name"?: string | null,"canonical_key"?: string,"collection_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"id"?: string,"in_inbox"?: boolean,"is_archived"?: boolean,"is_favorite"?: boolean,"last_opened_at"?: string | null,"notes"?: string | null,"original_url"?: string | null,"position"?: number,"preview"?: Json | null,"preview_fetched_at"?: string | null,"search_text"?: never,"search_tsv"?: never,"source"?: never,"title"?: string,"updated_at"?: string,"url"?: string,"user_id"?: string,"workspace_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -384,6 +384,9 @@ isOneToOne: false
                            },
 "api_save_post":
 { Args: { "p_canonical_key": string,"p_collection_id"?: string,"p_notes"?: string,"p_original_url"?: string,"p_tag_names"?: (string)[],"p_title": string,"p_token": string,"p_url": string }; Returns: Json
+                           },
+"api_set_post_preview":
+{ Args: { "p_post_id": string,"p_preview": Json,"p_token": string }; Returns: boolean
                            },
 "consume_rate_limit":
 { Args: { "p_action": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean

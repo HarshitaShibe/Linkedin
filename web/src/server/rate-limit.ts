@@ -10,6 +10,7 @@ export const RATE_LIMITS = {
   "tag.write": { limit: 120, windowSeconds: 60 },
   "comment.write": { limit: 30, windowSeconds: 60 },
   "link.resolve": { limit: 30, windowSeconds: 60 },
+  "link.preview": { limit: 30, windowSeconds: 60 },
   export: { limit: 10, windowSeconds: 600 },
   "account.delete": { limit: 5, windowSeconds: 600 },
 } as const;

@@ -20,6 +20,8 @@ import { cn, formatDate, timeAgo } from "@/lib/utils";
 import { linkInfo } from "@/lib/save-url";
 import { isSource, sourceOfUrl } from "@/lib/source";
 import { SourceBadge } from "./source-badge";
+import { ResourcePreviewPanel } from "./resource-preview";
+import { parseStoredPreview } from "@/lib/link-preview";
 
 export function PostDetail({ post, canEdit = true, discussion = null }: { post: PostWithRelations; canEdit?: boolean; discussion?: DiscussionData | null }) {
   const actions = usePostActions(post);
@@ -96,6 +98,15 @@ export function PostDetail({ post, canEdit = true, discussion = null }: { post: 
       )}
 
       <div className="mt-8 space-y-8">
+        <ResourcePreviewPanel
+          postId={post.id}
+          preview={link.isLinkedIn ? null : parseStoredPreview(post.preview)}
+          fetchedAt={post.preview_fetched_at}
+          host={link.host}
+          userTitle={post.title}
+          isLinkedIn={link.isLinkedIn}
+          canEdit={canEdit}
+        />
         {post.description && (
           <section>
             <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-faint">Why it&apos;s worth keeping</h2>

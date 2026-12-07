@@ -6,8 +6,8 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **116 / 116** passed (19 files) |
-| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion, link source) | `npm run test:integration` | ✅ **94 / 94** passed (10 files) |
+| Unit | `npm test` | ✅ **150 / 150** passed (22 files) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion, link source, link previews) | `npm run test:integration` | ✅ **99 / 99** passed (11 files) |
 | End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **18 / 18** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
@@ -31,6 +31,32 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
   - Missing metadata falls back to the host, with an empty title field.
   - Pages are compared without fragment or trailing slash; tags are normalised, duplicates skipped, at most 20.
 - E2E `extension.spec.ts`: preview text; tag chips by comma, Enter, Backspace and remove button with duplicates skipped; notes collapsed until "Add a note"; empty-title error; Ctrl+Enter save and "Saved to Postshelf"; website preview; expired connection message after revoking. Screenshots: `popup-form.png`, `popup-website.png`, `popup-saved.png`.
+
+**Popup states, LinkedIn pages and link previews (2026-12-08, D-037)**
+- Unit `link-preview.test.ts`:
+  - Open Graph, Twitter Card, `<title>`, JSON-LD articles (author names, never profile URLs) and `citation_*` papers (First Last authors, venue, PDF, date).
+  - Insecure and `javascript:` images are dropped; long text is capped; empty pages give only the type.
+  - Stored previews are re-validated, and bad fields dropped.
+  - The facts line for each type; YouTube IDs, GitHub repositories and arXiv PDF mapping.
+- Unit `link-metadata.test.ts`, with a fake network:
+  - Local, private, metadata and non-default-port targets are refused without connecting.
+  - LinkedIn is never requested, even via a redirect; every hop is checked; loops and long chains stop.
+  - Only allowed content types are read, up to a byte cap.
+  - GitHub via the API, and via page tags when the API is limited (no stars then). YouTube via oEmbed plus duration; no thumbnail for an unknown video.
+  - arXiv PDF goes to its abstract page; a bare PDF is only marked as a PDF; failures return null.
+- Unit `resource-preview.test.tsx`: images keep 16:9 or 1.91:1 with `object-cover` and disappear if broken; the duration isn't repeated; LinkedIn items never fetch; an older item fetches once when opened.
+- Unit `extension-preview.test.ts`: LinkedIn page kinds; position wording; the main post on screen; the Saved screen's source label.
+- Integration `link-preview.test.ts`:
+  - The owner can store a preview without changing "last edited"; other users can't read or write it.
+  - `api_set_post_preview` works only on the token owner's personal items; a bad token → `28000`.
+  - A nothing-found result is recorded; non-objects and over-16 KB values → `23514`.
+- E2E `extension.spec.ts`, on local LinkedIn mocks (real LinkedIn is never contacted):
+  - Feed: three posts listed by position, the middle one focused, LinkedIn's page unchanged; picking one saves it.
+  - Company page with one post: straight to the form. Profile with none in view: guidance with the paste field focused. Pasting an already-saved post gives "Already in your library".
+  - Messaging: never asked. An unreachable tab: reload advice. A private address: "This link can't be saved".
+  - Saved screen: source label, "View in Library", no ↗.
+  - Screenshots: `popup-linkedin-feed.png`, `popup-linkedin-profile.png`, `popup-saved.png`.
+- Checked by hand (not automated, since it needs the internet): real previews for GitHub, YouTube, arXiv, Nature and MDN in the popup, library cards and detail page.
 
 **New collection from the popup (2026-12-07, D-036)**
 - Integration `api-tokens.test.ts`: `api_create_collection` creates in the token owner's personal library (trimmed name, chosen colour, placed last); the same name in any case returns the existing one (`existing: true`) without a duplicate; another user's same-named collection is never matched; empty, blank and 61-character names → `22023`; an unknown colour is refused; a bad token → `28000`.

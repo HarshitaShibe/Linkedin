@@ -12,10 +12,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" /></svg>
       </span>
       <strong class="brand">Postshelf</strong>
-      <a id="open-library" class="icon-link" href="#" target="_blank" rel="noopener" title="Open your library" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 6 4 14M12 6v14M8 8v12M4 4v16" /></svg>
-        <span>Library</span>
-      </a>
+      <a id="open-library" class="icon-link" href="#" target="_blank" rel="noopener" title="Open your library" hidden>Library</a>
     </header>
 
     <main id="view" aria-live="polite">
@@ -49,14 +46,36 @@
     <template id="tpl-not-post">
       <section class="stack">
         <div>
-          <h1>Can't save this link</h1>
+          <h1>This link can't be saved</h1>
           <p class="muted lead" data-slot="reason"></p>
         </div>
         <div class="field">
           <label for="manual-url">Paste another link</label>
-          <input id="manual-url" type="url" placeholder="https://www.linkedin.com/posts/…" autocomplete="off" />
+          <div class="inline-create">
+            <input id="manual-url" type="url" placeholder="https://…" autocomplete="off" />
+            <button class="btn small primary" data-action="check" type="button">Continue</button>
+          </div>
         </div>
-        <button class="btn primary wide" data-action="check" type="button">Continue</button>
+      </section>
+    </template>
+
+    <template id="tpl-linkedin-page">
+      <section class="stack">
+        <div>
+          <h1 data-slot="heading"></h1>
+          <p class="muted lead" data-slot="reason"></p>
+        </div>
+        <div class="choices-wrap" data-slot="choices-wrap" hidden>
+          <p class="group-label" id="choices-label">Posts on your screen</p>
+          <ul class="choices" data-slot="choices" aria-labelledby="choices-label"></ul>
+        </div>
+        <div class="field">
+          <label for="manual-url">Or paste a post link</label>
+          <div class="inline-create">
+            <input id="manual-url" type="url" placeholder="https://www.linkedin.com/posts/…" autocomplete="off" />
+            <button class="btn small primary" data-action="check" type="button">Continue</button>
+          </div>
+        </div>
       </section>
     </template>
 
@@ -82,13 +101,17 @@
     </template>
 
     <template id="tpl-duplicate">
-      <section class="state">
-        <span class="badge info" aria-hidden="true">
+      <section class="done">
+        <span class="badge info sm" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z" /></svg>
         </span>
-        <h1>Already saved</h1>
-        <p class="muted">This link is in your library as <strong data-slot="title"></strong>.</p>
-        <a class="btn wide" data-slot="link" target="_blank" rel="noopener">Open in library ↗</a>
+        <h1>Already in your library</h1>
+        <div class="saved-item">
+          <span class="pill" data-slot="source" hidden></span>
+          <p class="saved-title" data-slot="title"></p>
+        </div>
+        <p class="muted small" data-slot="message" hidden></p>
+        <a class="btn primary wide" data-slot="link" target="_blank" rel="noopener">Open in Library</a>
       </section>
     </template>
 
@@ -99,8 +122,11 @@
           <div class="preview-text">
             <p class="source ellipsis" data-slot="source"></p>
             <p class="preview-title" data-slot="preview-title"></p>
+            <p class="preview-meta ellipsis" data-slot="meta" hidden></p>
+            <p class="preview-desc" data-slot="desc" hidden></p>
             <p class="url mono ellipsis" data-slot="url"></p>
           </div>
+          <span class="media" data-slot="media" hidden></span>
         </article>
         <p class="note" data-slot="resolution" hidden></p>
 
@@ -171,13 +197,16 @@
     </template>
 
     <template id="tpl-saved">
-      <section class="state">
-        <span class="badge success pop" aria-hidden="true">
+      <section class="done">
+        <span class="badge success sm pop" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path class="draw" d="M5 12.5 10 17 19 7" /></svg>
         </span>
         <h1>Saved to Postshelf</h1>
-        <p class="muted ellipsis-2" data-slot="title"></p>
-        <a class="btn wide" data-slot="link" target="_blank" rel="noopener">View in library ↗</a>
+        <div class="saved-item">
+          <span class="pill" data-slot="source"></span>
+          <p class="saved-title" data-slot="title"></p>
+        </div>
+        <a class="btn primary wide" data-slot="link" target="_blank" rel="noopener">View in Library</a>
       </section>
     </template>
 

@@ -1,8 +1,10 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { z } from "zod";
 import { intakeLink } from "@/server/link-intake";
 import { apiClient, bearerToken, fromDbError, json, tokenRateGate, unauthorized } from "@/server/api-v1";
 import { logger } from "@/lib/logger";
+import { getLinkPreview } from "@/server/link-metadata";
+import type { Json } from "@/lib/types/database";
 
 const bodySchema = z.object({
   url: z.string().trim().min(1).max(2048),
@@ -53,6 +55,18 @@ export async function POST(request: NextRequest) {
   });
   if (error) return fromDbError(error, "save");
   const result = data as { id: string; duplicate: boolean };
-  if (!result.duplicate) logger.info("api_v1.post_saved");
+  if (!result.duplicate) {
+    logger.info("api_v1.post_saved");
+    // The link's public preview (D-037), after the response so saving stays instant. Usually
+    // already cached from the popup's preview request. LinkedIn links are never fetched.
+    if (!link.isLinkedIn) {
+      after(async () => {
+        const preview = await getLinkPreview(link.url, tokenRateGate(token, "api.preview", 30, 60));
+        if (preview === undefined) return;
+        const r = await apiClient().rpc("api_set_post_preview", { p_token: token, p_post_id: result.id, p_preview: preview as Json });
+        if (r.error) logger.error("api_v1.preview_store_failed", r.error);
+      });
+    }
+  }
   return json(result, result.duplicate ? 200 : 201);
 }
