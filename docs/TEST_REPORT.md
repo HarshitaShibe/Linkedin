@@ -7,7 +7,7 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
 | Unit | `npm test` | ✅ **116 / 116** passed (19 files) |
-| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion, link source) | `npm run test:integration` | ✅ **92 / 92** passed (10 files) |
+| Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion, link source) | `npm run test:integration` | ✅ **94 / 94** passed (10 files) |
 | End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **18 / 18** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
@@ -31,6 +31,10 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
   - Missing metadata falls back to the host, with an empty title field.
   - Pages are compared without fragment or trailing slash; tags are normalised, duplicates skipped, at most 20.
 - E2E `extension.spec.ts`: preview text; tag chips by comma, Enter, Backspace and remove button with duplicates skipped; notes collapsed until "Add a note"; empty-title error; Ctrl+Enter save and "Saved to Postshelf"; website preview; expired connection message after revoking. Screenshots: `popup-form.png`, `popup-website.png`, `popup-saved.png`.
+
+**New collection from the popup (2026-12-07, D-036)**
+- Integration `api-tokens.test.ts`: `api_create_collection` creates in the token owner's personal library (trimmed name, chosen colour, placed last); the same name in any case returns the existing one (`existing: true`) without a duplicate; another user's same-named collection is never matched; empty, blank and 61-character names → `22023`; an unknown colour is refused; a bad token → `28000`.
+- E2E `extension.spec.ts`: "+" opens the name field focused; Enter on an empty name shows "Name the collection." and saves nothing; Enter creates "Quick list" and selects it without saving the link; an existing name in other case selects that collection with no duplicate option; Escape cancels without creating; the saved item shows "Quick list" in the library. Screenshot: `popup-new-collection.png`.
 
 **Unit (Vitest + Testing Library)**
 - `linkedin-url`: share vs feed vs mobile vs country-subdomain URLs collapse to one key; URL-encoded URNs; ugcPost/share URNs; articles/newsletters/events; tracking params stripped; rejects look-alike hosts (`linkedin.com.evil.com`), credentials in URL, `lnkd.in`, profile/feed pages, `javascript:`, >2048 chars; title + author suggestions.

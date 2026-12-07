@@ -111,11 +111,31 @@
 
         <div class="field row">
           <label for="collection">Collection</label>
-          <div class="select">
-            <span class="select-mark" data-slot="collection-mark" aria-hidden="true"></span>
-            <select id="collection" name="collection"><option value="">Unsorted</option></select>
-            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <div class="collection-pick">
+            <div class="select">
+              <span class="select-mark" data-slot="collection-mark" aria-hidden="true"></span>
+              <select id="collection" name="collection"><option value="">Unsorted</option></select>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </div>
+            <button class="icon-btn square" type="button" data-action="new-collection" aria-expanded="false" aria-controls="new-collection" title="New collection">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              <span class="sr-only">New collection</span>
+            </button>
           </div>
+        </div>
+        <div class="new-collection" id="new-collection" hidden>
+          <div class="inline-create">
+            <input id="new-collection-name" maxlength="60" placeholder="Name the new collection" autocomplete="off" aria-label="New collection name" />
+            <button class="btn small primary" type="button" data-action="create-collection">
+              <span class="spinner small" aria-hidden="true"></span>
+              <span data-slot="create-label">Create</span>
+            </button>
+            <button class="icon-btn" type="button" data-action="cancel-collection" title="Cancel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              <span class="sr-only">Cancel new collection</span>
+            </button>
+          </div>
+          <p class="error" data-slot="collection-error" role="alert" hidden></p>
         </div>
 
         <div class="field">

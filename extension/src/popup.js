@@ -97,14 +97,19 @@ function fillPreview(n, lookup, tab) {
   return preview;
 }
 
-function setupCollection(form, n, collections) {
+// Colours given to collections made here, in turn, skipping slate (the default for "no colour picked").
+const NEW_COLLECTION_COLORS = ["blue", "green", "amber", "violet", "pink", "teal", "orange", "indigo", "red"];
+
+/** Collection picker, plus creating a collection inline (POST /api/v1/collections). */
+function setupCollection(session, form, n, collections) {
   const mark = slot(n, "collection-mark");
-  for (const c of collections) {
+  const addOption = (c) => {
     const opt = document.createElement("option");
     opt.value = c.id;
     opt.textContent = c.name;
     form.collection.append(opt);
-  }
+  };
+  collections.forEach(addOption);
   const paint = () => {
     const c = collections.find((x) => x.id === form.collection.value);
     mark.replaceChildren();
@@ -120,6 +125,74 @@ function setupCollection(form, n, collections) {
     if (lastCollectionId && collections.some((c) => c.id === lastCollectionId)) {
       form.collection.value = lastCollectionId;
       paint();
+    }
+  });
+
+  const toggle = n.querySelector('[data-action="new-collection"]');
+  const panel = n.querySelector("#new-collection");
+  const input = n.querySelector("#new-collection-name");
+  const create = n.querySelector('[data-action="create-collection"]');
+  const createLabel = slot(n, "create-label");
+  const errorEl = slot(n, "collection-error");
+  const open = (on) => {
+    panel.hidden = !on;
+    toggle.setAttribute("aria-expanded", String(on));
+    errorEl.hidden = true;
+    if (on) input.focus();
+    else {
+      input.value = "";
+      toggle.focus();
+    }
+  };
+  const busy = (on) => {
+    create.disabled = on;
+    input.disabled = on;
+    create.setAttribute("aria-busy", String(on));
+    createLabel.textContent = on ? "Creating…" : "Create";
+  };
+  const fail = (message) => {
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+    input.focus();
+  };
+  const submit = async () => {
+    if (create.disabled) return;
+    const name = input.value.trim();
+    if (!name) return fail("Name the collection.");
+    busy(true);
+    errorEl.hidden = true;
+    try {
+      const color = NEW_COLLECTION_COLORS[collections.length % NEW_COLLECTION_COLORS.length];
+      const { body } = await api(session, "/collections", { method: "POST", body: JSON.stringify({ name, color }) });
+      if (!collections.some((c) => c.id === body.id)) {
+        collections.push(body);
+        addOption(body);
+      }
+      form.collection.value = body.id;
+      paint();
+      busy(false);
+      open(false);
+      form.collection.focus();
+    } catch (err) {
+      busy(false);
+      if (err instanceof ApiError && err.status === 401) return disconnect(EXPIRED);
+      fail(`${err.message} The collection wasn't created.`);
+    }
+  };
+  toggle.addEventListener("click", () => open(panel.hidden));
+  n.querySelector('[data-action="cancel-collection"]').addEventListener("click", () => open(false));
+  create.addEventListener("click", submit);
+  input.addEventListener("input", () => (errorEl.hidden = true));
+  input.addEventListener("keydown", (e) => {
+    // Enter creates the collection; it never saves the link.
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      submit();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      open(false);
     }
   });
 }
@@ -228,7 +301,7 @@ function showForm(session, library, lookup, tab) {
       note.hidden = false;
     }
     form.title.value = preview.suggestedTitle;
-    setupCollection(form, n, library.collections);
+    setupCollection(session, form, n, library.collections);
     const readTags = setupTags(n, library.tags);
     setupNotes(n);
 

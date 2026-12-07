@@ -126,6 +126,17 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .select-mark { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); display: inline-flex; width: 12px; justify-content: center; pointer-events: none; font-size: 12px; line-height: 1; }
 .select-mark .dot { width: 8px; height: 8px; border-radius: 50%; }
 .select-mark .ring { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--faint); }
+.collection-pick { display: flex; gap: 6px; min-width: 0; }
+.collection-pick .select { flex: 1; min-width: 0; }
+.icon-btn.square { width: 34px; height: auto; flex: none; border: 1px solid var(--border); border-radius: 9px; color: var(--muted); }
+.new-collection { margin: -4px 0 0 76px; display: grid; gap: 6px; animation: reveal 160ms ease-out; }
+.inline-create { display: flex; gap: 6px; align-items: center; }
+.inline-create input { flex: 1; min-width: 0; }
+.btn.small { height: 32px; padding: 0 12px; font-size: 12.5px; flex: none; }
+.btn.small .spinner { display: none; }
+.btn.small[aria-busy="true"] .spinner { display: inline-block; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .new-collection { animation: none; } }
 .chev { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--faint); pointer-events: none; }
 
 .chips {

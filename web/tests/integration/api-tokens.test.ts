@@ -164,6 +164,36 @@ d("api tokens", () => {
     expect((await anon.rpc("api_consume_rate_limit", { p_token: aliceToken, p_action: "post.create", p_limit: 1, p_window_seconds: 1 })).error?.code).toBe("22023");
   });
 
+  it("api_create_collection adds to the owner's personal library and reuses an existing name", async () => {
+    const made = await anon.rpc("api_create_collection", { p_token: aliceToken, p_name: "  Reading list  ", p_color: "teal" });
+    expect(made.error).toBeNull();
+    const c = made.data as { id: string; name: string; color: string; existing: boolean };
+    expect(c).toMatchObject({ name: "Reading list", color: "teal", existing: false });
+    const { data: row } = await admin.from("collections").select("user_id, workspace_id, position").eq("id", c.id).single();
+    expect(row).toMatchObject({ user_id: alice.id, workspace_id: null });
+    expect(row!.position).toBeGreaterThan(0);
+
+    const again = await anon.rpc("api_create_collection", { p_token: aliceToken, p_name: "READING LIST" });
+    expect(again.data).toMatchObject({ id: c.id, existing: true });
+    const { count } = await admin.from("collections").select("id", { count: "exact", head: true }).eq("user_id", alice.id).ilike("name", "reading list");
+    expect(count).toBe(1);
+
+    // Bob's same-named collection is a different one; the existing check never crosses users.
+    await bob.client.from("collections").insert({ name: "Shared name", user_id: bob.id });
+    const mine = await anon.rpc("api_create_collection", { p_token: aliceToken, p_name: "Shared name" });
+    expect(mine.data).toMatchObject({ existing: false });
+    const { data: bobs } = await bob.client.from("collections").select("id").eq("name", "Shared name");
+    expect(bobs!.map((b) => b.id)).not.toContain((mine.data as { id: string }).id);
+  });
+
+  it("api_create_collection rejects bad names, colours and tokens", async () => {
+    for (const name of ["", "   ", "x".repeat(61)]) {
+      expect((await anon.rpc("api_create_collection", { p_token: aliceToken, p_name: name })).error?.code).toBe("22023");
+    }
+    expect((await anon.rpc("api_create_collection", { p_token: aliceToken, p_name: "Neon", p_color: "neon" })).error).not.toBeNull();
+    expect((await anon.rpc("api_create_collection", { p_token: "nope", p_name: "Nope" })).error?.code).toBe("28000");
+  });
+
   it("internal helpers are not callable by clients", async () => {
     expect((await anon.rpc("_api_user" as never, { p_token: aliceToken } as never)).error).not.toBeNull();
     expect((await alice.client.rpc("_consume_rate_limit" as never, { p_uid: alice.id, p_action: "x", p_limit: 1, p_window_seconds: 1 } as never)).error).not.toBeNull();

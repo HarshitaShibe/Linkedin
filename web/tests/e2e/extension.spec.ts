@@ -78,7 +78,7 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   const preview = popup.getByRole("article", { name: "Link to save" });
   await expect(preview).toContainText("LinkedIn post · janedoe");
   await expect(preview).toContainText("Cold email templates that work");
-  await popup.getByLabel("Collection").selectOption({ label: "From extension" });
+  await popup.getByLabel("Collection", { exact: true }).selectOption({ label: "From extension" });
 
   // Tag chips: comma and Enter add, duplicates are skipped, Backspace removes the last.
   const tags = popup.getByLabel("Tags", { exact: true });
@@ -153,7 +153,7 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(popup.getByLabel("Title")).toBeVisible();
   await expect(popup.getByText(panelPost)).toBeVisible();
   await popup.getByLabel("Title").fill("Saved from the side panel");
-  await popup.getByLabel("Collection").selectOption({ label: "From extension" });
+  await popup.getByLabel("Collection", { exact: true }).selectOption({ label: "From extension" });
   await popup.getByLabel("Tags", { exact: true }).fill("panel");
   await popup.screenshot({ path: test.info().outputPath("panel-form.png") });
   await popup.getByRole("button", { name: "Save to Postshelf" }).click();
@@ -183,6 +183,31 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(popup.getByText("Removed tracking: utm_source")).toBeVisible();
   await expect(popup.getByLabel("Title")).toHaveValue("Ai hiring trends");
   await expect(popup.getByRole("article", { name: "Link to save" })).toContainText("news.example.org");
+  // A new collection can be made right here; it's created, selected, and Enter doesn't save the link.
+  const picker = popup.getByLabel("Collection", { exact: true });
+  await popup.getByRole("button", { name: "New collection" }).click();
+  const newName = popup.getByLabel("New collection name");
+  await expect(newName).toBeFocused();
+  await newName.press("Enter");
+  await expect(popup.getByText("Name the collection.")).toBeVisible();
+  await newName.fill("Quick list");
+  await popup.screenshot({ path: test.info().outputPath("popup-new-collection.png"), animations: "disabled" });
+  await newName.press("Enter");
+  await expect(newName).toBeHidden();
+  await expect(picker.locator("option:checked")).toHaveText("Quick list");
+  await expect(popup.getByRole("heading", { name: "Saved to Postshelf" })).toHaveCount(0);
+  // An existing name (any case) is selected instead of making a second one.
+  await popup.getByRole("button", { name: "New collection" }).click();
+  await newName.fill("from EXTENSION");
+  await popup.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(picker.locator("option:checked")).toHaveText("From extension");
+  await expect(picker.locator("option", { hasText: /from extension/i })).toHaveCount(1);
+  // Escape cancels.
+  await popup.getByRole("button", { name: "New collection" }).click();
+  await newName.fill("Never made");
+  await newName.press("Escape");
+  await expect(newName).toBeHidden();
+  await picker.selectOption({ label: "Quick list" });
   await popup.screenshot({ path: test.info().outputPath("popup-website.png") });
   await popup.getByRole("button", { name: "Save to Postshelf" }).click();
   await expect(popup.getByRole("heading", { name: "Saved to Postshelf" })).toBeVisible();
@@ -210,7 +235,10 @@ test("connect, save from the popup and the side panel, detect duplicates, revoke
   await expect(panelCard).toBeVisible();
   await expect(panelCard.getByText("#panel")).toBeVisible();
   await expect(panelCard.getByText("From extension")).toBeVisible();
-  await expect(page.getByRole("article").filter({ hasText: "Ai hiring trends" }).getByText("news.example.org", { exact: true })).toBeVisible();
+  const webCard = page.getByRole("article").filter({ hasText: "Ai hiring trends" });
+  await expect(webCard.getByText("news.example.org", { exact: true })).toBeVisible();
+  await expect(webCard.getByText("Quick list")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Never made/ })).toHaveCount(0);
 
   // Revoke the token in Settings → the popup asks to reconnect.
   await page.goto(`${baseURL}/settings`);

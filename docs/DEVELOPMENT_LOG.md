@@ -166,3 +166,8 @@ See PROJECT_STATUS.md › Prioritised task list.
 - `extension/src/preview.js` holds the pure preview and tag helpers. The extension API, permissions and side-panel flow are unchanged.
 - Fixed in passing: the `hidden` attribute lost to `display` rules in the new CSS (the "Add a note" button stayed visible). A global `[hidden]` rule fixes it.
 - Tests: 10 unit tests for the helpers. The extension E2E now covers the preview, chips (comma, Enter, duplicates, Backspace, remove button), collapsed notes, the empty-title error, Ctrl+Enter save and the expired-connection message. It saves screenshots of the form, the website preview and the saved state.
+
+## 2026-12-07: New collection from the extension popup (D-036)
+- `POST /api/v1/collections` and `api_create_collection` (migration `20261216000001`): personal library only, rate-limited, returns an existing same-named collection instead of duplicating it.
+- Popup: "+" beside the collection picker opens an inline name field; Enter creates and selects it, Escape cancels; errors are shown inline.
+- Tests: 2 integration tests for the function; the extension E2E creates, reuses and cancels collections and checks the saved item is in the new one. Screenshot `popup-new-collection.png`.

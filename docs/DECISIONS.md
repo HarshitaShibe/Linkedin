@@ -231,7 +231,19 @@ You asked for a premium quick-save popup without rebuilding the extension. The A
   - Collections use a styled native select showing the collection's colour or emoji, so it stays fully keyboard and screen-reader accessible.
   - Tags are chips: Enter or comma adds, Backspace removes the last, duplicates are skipped case-insensitively, up to 20, with your tags offered as autocomplete. Enter in the tag field never submits.
   - Notes are collapsed behind "Add a note".
-- **No quick "new collection":** the extension API (`/api/v1`) has no endpoint for it. Adding one would change the API contract, so it's left for your go-ahead.
+- **No quick "new collection" at first:** the extension API (`/api/v1`) had no endpoint for it, and adding one changes the API contract, so it waited for your go-ahead. Added afterwards in D-036.
 - **Save states:** Save to Postshelf → Saving… (spinner, button locked) → Saved to Postshelf (animated check, link to the item). If the server reports the link was already there, the popup says so instead. Errors keep the form, say nothing was saved and allow retry. Ctrl+Enter saves. A revoked or expired token shows "connection has ended" on the Connect screen.
 - **Header and footer:** a Library shortcut sits in the header. The footer shows the account email muted, with Disconnect in a ••• menu.
 - **Privacy wording:** updated in the extension README, the Connect screen and the privacy page to mention the tab title and icon.
+
+### D-036: Create a collection from the extension popup
+You approved adding to the extension API so a collection can be made without leaving the popup.
+- **API:** new `POST /api/v1/collections` with `{ name, color? }`. It returns 201 with the new collection, or 200 with `existing: true` when you already have a collection with that name (case and spaces ignored). A retried or repeated request therefore never makes a second one. The existing endpoints are unchanged.
+- **Database:** `api_create_collection(p_token, p_name, p_color)` (migration `20261216000001`) is SECURITY DEFINER like `api_save_post`:
+  - the token identifies the user;
+  - it writes only to the personal library (`workspace_id is null`);
+  - names are trimmed, 1–60 characters; colours are checked by the existing constraint;
+  - it's rate-limited to 20 per minute per user;
+  - the new collection goes to the end of your list.
+- **Popup:** a "+" button beside the collection picker opens an inline name field with Create and Cancel. Enter creates (it never saves the link); Escape cancels. Create shows "Creating…" while it runs, then selects the new collection and gives it the next colour in turn. Errors appear under the field and say the collection wasn't created; an expired connection goes to Connect, as for saving.
+- **No new permissions:** the extension already talks to the web app's origin.
