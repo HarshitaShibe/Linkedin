@@ -179,3 +179,9 @@ See PROJECT_STATUS.md › Prioritised task list.
 - **Checked by hand against real pages:** github.com/vercel/next.js, a YouTube video, arXiv abstract and PDF, a Nature article, The Verge, MDN, overreacted.io. LinkedIn and localhost were refused. Paper authors read "Last, First" from citation tags; they're now shown as "First Last".
 - **Bug caught in the browser:** a second `label` declaration stopped the popup module from loading (`node --check` doesn't catch it); renamed.
 - **Tests:** unit tests for the parser, SSRF rules, fetchers, display components and popup helpers (+34); 5 integration tests; extension E2E for feed, company, profile, messaging, unreachable tab, invalid link, already saved, success label, and no arrows.
+
+## 2026-12-08: Clean icons, page images, deep scan
+- **Popup:** the preview icon is a clean source glyph (as in the web app) instead of a favicon or letter.
+- **Images:** GitHub items show the repository's own social image. Older items get previews in the background in the Library and on the Overview (`backfillPreviews`, `PreviewBackfill`).
+- **Local environment:** Docker Desktop stopped (stale sockets, fixed as before). Then Windows reserved ports 54266–54665, which blocked Supabase. Fixed by reserving 54320–54329 for local use: `netsh int ipv4 add excludedportrange`, run in an admin shell with WinNAT stopped.
+- **Deep scan:** unit, integration, E2E, typecheck, lint, build; `npm audit` (0 vulnerabilities); browser console clean on the new pages; manual review of the fetcher, parsers, popup and content script. Fixed: the privacy page now says preview images load from their own site, and the extension README no longer mentions tab icons. Editor folders are ignored anywhere in the repo.

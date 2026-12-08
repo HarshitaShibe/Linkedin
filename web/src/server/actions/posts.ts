@@ -332,6 +332,42 @@ export async function markOpened(id: string): Promise<ActionResult<null>> {
   return ok(null);
 }
 
+const BACKFILL_BATCH = 6;
+
+/**
+ * Previews for items saved before previews existed (D-037), a few at a time as they appear in
+ * the library. Only items never tried; LinkedIn links are marked as tried without any request.
+ * Editors only (RLS); the per-user preview rate limit applies.
+ */
+export async function backfillPreviews(ids: string[]): Promise<ActionResult<{ updated: number }>> {
+  const ctx = await authed();
+  if (!ctx) return fail("You're signed out. Sign in again.", { code: "unauthorized" });
+  const valid = (Array.isArray(ids) ? ids : []).filter((id) => idSchema.safeParse(id).success).slice(0, BACKFILL_BATCH);
+  if (!valid.length) return ok({ updated: 0 });
+  const { data: rows } = await ctx.supabase.from("saved_posts").select("id,url").in("id", valid).is("preview_fetched_at", null);
+  const results = await Promise.all(
+    (rows ?? []).map(async (row) => {
+      let linkedIn = false;
+      try {
+        linkedIn = isLinkedInHost(new URL(row.url).hostname);
+      } catch {
+        /* stored URLs are always valid */
+      }
+      const preview = linkedIn ? null : await getLinkPreview(row.url, () => consumeRateLimit(ctx.supabase, "link.preview"));
+      if (preview === undefined) return false; // rate-limited: try again later
+      const { data } = await ctx.supabase
+        .from("saved_posts")
+        .update({ preview: preview as Json, preview_fetched_at: new Date().toISOString() })
+        .eq("id", row.id)
+        .is("preview_fetched_at", null)
+        .select("id")
+        .maybeSingle();
+      return Boolean(data && preview);
+    }),
+  );
+  return ok({ updated: results.filter(Boolean).length });
+}
+
 /**
  * Fetch a saved link's preview now (D-037): for items saved before previews existed, or when
  * the page has changed. Editors only (RLS); LinkedIn links never have one.

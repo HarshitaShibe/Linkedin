@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { PostWithRelations } from "@/server/queries";
 import { setPostPosition } from "@/lib/actions/posts";
 import { PostCard } from "./post-card";
+import { PreviewBackfill } from "./resource-preview";
 import { BulkBar } from "./bulk-bar";
 import { useLibrary } from "./library-context";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -320,6 +321,7 @@ export function PostGrid({
           />
         ))}
       </div>
+      <PreviewBackfill posts={posts} />
       {selecting && <BulkBar selected={posts.filter((p) => selected.has(p.id))} onDone={() => setSelected(new Set())} onExit={exitSelect} />}
       {pageCount > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">

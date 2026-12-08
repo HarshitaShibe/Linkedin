@@ -28,18 +28,19 @@ describe("buildPreview", () => {
   it("LinkedIn: source, author handle and suggested title; never the tab's title or favicon", () => {
     const tab = { url: linkedin.url, title: "(3) Jane Doe on LinkedIn: the full post text…", favIconUrl: "https://static.licdn.com/favicon.ico" };
     const p = buildPreview(linkedin, tab);
-    expect(p).toMatchObject({ source: "LinkedIn post · janedoe", title: "Cold email", suggestedTitle: "Cold email", icon: { type: "linkedin" } });
+    expect(p).toMatchObject({ source: "LinkedIn post · janedoe", title: "Cold email", suggestedTitle: "Cold email", icon: "linkedin" });
     expect(JSON.stringify(p)).not.toContain("full post text");
   });
 
-  it("another site open in the tab: its page title (without the site suffix) and favicon", () => {
+  it("another site open in the tab: its page title (without the site suffix) and the clean website icon", () => {
     const p = buildPreview(article, { url: `${article.url}#top`, title: "How AI changes hiring | Example News", favIconUrl: "https://news.example.org/favicon.ico" });
-    expect(p).toMatchObject({ source: "news.example.org", title: "How AI changes hiring", icon: { type: "favicon", src: "https://news.example.org/favicon.ico" } });
+    expect(p).toMatchObject({ source: "news.example.org", title: "How AI changes hiring", titleFromTab: true, icon: "article" });
+    expect(JSON.stringify(p)).not.toContain("favicon");
   });
 
-  it("a right-clicked link (not the tab's page): suggested title and a monogram", () => {
+  it("a right-clicked link (not the tab's page): suggested title, nothing from the tab", () => {
     const p = buildPreview(article, { url: "https://elsewhere.test/", title: "Elsewhere", favIconUrl: "https://elsewhere.test/f.ico" });
-    expect(p).toMatchObject({ title: "Ai hiring", icon: { type: "monogram", letter: "N" } });
+    expect(p).toMatchObject({ title: "Ai hiring", titleFromTab: false, icon: "article" });
   });
 
   it("missing metadata: the host stands in as a muted title, and the title field stays empty", () => {
@@ -47,9 +48,10 @@ describe("buildPreview", () => {
     expect(p).toMatchObject({ title: "news.example.org", titleIsFallback: true, suggestedTitle: "" });
   });
 
-  it("ignores non-https favicons", () => {
-    const p = buildPreview(article, { url: article.url, title: "T", favIconUrl: "http://news.example.org/f.ico" });
-    expect(p.icon.type).toBe("monogram");
+  it("each source gets its own clean icon; unknown sources fall back to the website icon", () => {
+    for (const source of ["paper", "github", "youtube", "article"]) expect(buildPreview({ ...article, source }, null).icon).toBe(source);
+    expect(buildPreview({ ...article, source: "weird" }, null).icon).toBe("article");
+    expect(buildPreview(article, null).icon).toBe("article");
   });
 });
 

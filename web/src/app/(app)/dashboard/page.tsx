@@ -6,6 +6,7 @@ import { getDashboardData } from "@/server/queries";
 import { requireUser } from "@/server/auth";
 import { getProfile } from "@/server/queries";
 import { PostCard } from "@/components/app/post-card";
+import { PreviewBackfill } from "@/components/app/resource-preview";
 import { PostsEmptyState } from "@/components/app/post-list";
 import { Greeting, PasswordUpdatedToast, QuickSave } from "@/components/app/dashboard-client";
 import { SourceIcon } from "@/components/app/source-badge";
@@ -116,6 +117,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
               {recent.map((p) => (
                 <PostCard key={p.id} post={p} />
               ))}
+              <PreviewBackfill posts={recent} />
             </div>
           )}
         </section>

@@ -87,6 +87,7 @@ describe("fetchLinkPreview", () => {
       type: "github",
       title: "vercel/next.js",
       description: "The React Framework",
+      image: "https://opengraph.githubassets.com/1/vercel/next.js",
       siteName: "GitHub",
       github: { owner: "vercel", repo: "next.js", language: "JavaScript", stars: 144023, avatar: "https://avatars.githubusercontent.com/u/14985020?v=4" },
     });

@@ -72,6 +72,8 @@ async function githubPreview(url: string, repo: { owner: string; repo: string },
       type: "github",
       title: cleanText(data.full_name ?? `${data.owner.login}/${data.name}`, 300),
       description: cleanText(data.description, 600),
+      // The repository page's own social image (its og:image), drawn by GitHub.
+      image: `https://opengraph.githubassets.com/1/${encodeURIComponent(data.owner.login)}/${encodeURIComponent(data.name)}`,
       siteName: "GitHub",
       github: {
         owner: data.owner.login,

@@ -135,7 +135,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   display: inline-flex; flex-shrink: 0; width: 40px; height: 40px; align-items: center; justify-content: center; overflow: hidden;
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--muted); font-size: 16px; font-weight: 600;
 }
-.thumb img { width: 22px; height: 22px; object-fit: contain; }
+.thumb svg { width: 19px; height: 19px; stroke-width: 1.8; }
 .thumb.linkedin { background: var(--fg); border-color: transparent; color: var(--bg); font-size: 15px; font-weight: 700; letter-spacing: -0.03em; }
 .preview-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
 .source { font-size: 11.5px; color: var(--muted); }
@@ -147,7 +147,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .media { position: relative; flex-shrink: 0; width: 76px; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); animation: fade 200ms ease-out; }
 .media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .media .time { position: absolute; right: 3px; bottom: 3px; padding: 0 3px; border-radius: 3px; background: rgb(0 0 0 / 0.75); color: #fff; font-size: 9.5px; font-weight: 600; line-height: 14px; }
-.thumb img.avatar { width: 100%; height: 100%; object-fit: cover; }
+
 .note { margin-top: -6px; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
 .note.warn { margin-top: 0; padding: 8px 10px; border-radius: 9px; background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--fg); }
 

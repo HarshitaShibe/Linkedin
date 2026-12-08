@@ -33,6 +33,7 @@ Postshelf stores **only links and the metadata you write** (titles, notes, tags,
 - **Tags:** create inline while saving, rename, recolor, delete, filter by tag.
 - **Find things:** search titles, notes, descriptions and authors; filter by source (LinkedIn, articles and links, papers, GitHub, YouTube), collection, tag, favorites or archive; sort by newest, oldest, title, custom order or recently opened; grid or list view.
 - **Productivity:** favorites, archive (with undo), copy link, open on LinkedIn (tracks "recently opened"), keyboard shortcuts (`N` save, `/` search).
+- **Link previews:** articles, papers, GitHub repositories, YouTube videos and other sites show their own public preview (image, description, and authors, language and stars, or channel and duration), the same in the extension, library cards and the item page. LinkedIn posts keep only what's in their link.
 - **Overview:** paste a link to save it, an Inbox preview, pinned collections, recently saved, continue reading, recent collections and favorites.
 - **Your data:** export everything as CSV or JSON, or delete your account and all its data from Settings.
 - **Browser extension (Chrome/Edge, MV3):**

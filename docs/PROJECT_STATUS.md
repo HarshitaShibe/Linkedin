@@ -13,7 +13,7 @@ _Last updated: 2026-12-06 (session 2)_
 | Are migrations applied correctly? | ✅ 14 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
 | Are RLS policies tested? | ✅ 92 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces, pins, private notes and discussion, link source) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 150 unit · 99 integration · 18 E2E (incl. link previews, saving from LinkedIn feed/profile/company pages, and the redesigned popup states) · typecheck · lint · build |
+| Are tests passing? | ✅ 151 unit · 99 integration · 18 E2E (incl. link previews, saving from LinkedIn feed/profile/company pages, and the redesigned popup states) · typecheck · lint · build |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 
@@ -65,7 +65,7 @@ _Last updated: 2026-12-06 (session 2)_
 
 **Links** — [x] save links from any website (D-022) · [x] short links resolved server-side with SSRF protection; original kept (D-023) · [x] safe tracking-parameter removal · [x] redirect wrappers unwrapped · [x] search by site
 
-**Extension** — [x] right-click "Save to Postshelf" anywhere: link → image → video → selected URL → LinkedIn post under the cursor → page; side panel with the URL filled in → Continue → organise → save (D-021, D-024) · [x] detect current post URL (activeTab) · [x] save to account · [x] collection + tag selection · [x] create a collection from the popup (D-036) · [x] pick a post on screen on LinkedIn feed/profile/company pages, no buttons injected (D-037) · [x] link previews for articles, papers, GitHub, YouTube and websites in the popup, cards and detail page (D-037) · [x] success/duplicate/error states · [x] secure connect (hashed, revocable token; origin-bound) · [x] context menu · [x] keyboard shortcut
+**Extension** — [x] right-click "Save to Postshelf" anywhere: link → image → video → selected URL → LinkedIn post under the cursor → page; side panel with the URL filled in → Continue → organise → save (D-021, D-024) · [x] detect current post URL (activeTab) · [x] save to account · [x] collection + tag selection · [x] create a collection from the popup (D-036) · [x] pick a post on screen on LinkedIn feed/profile/company pages, no buttons injected (D-037) · [x] link previews for articles, papers, GitHub, YouTube and websites in the popup, cards and detail page, with the page's own image and clean source icons; older items filled in the background (D-037) · [x] success/duplicate/error states · [x] secure connect (hashed, revocable token; origin-bound) · [x] context menu · [x] keyboard shortcut
 
 **UX** — [x] light/dark/system · [x] responsive + mobile drawer · [x] skeletons · [x] empty states · [x] toasts · [x] accessible dialogs/forms · [x] error boundaries · [x] 404
 

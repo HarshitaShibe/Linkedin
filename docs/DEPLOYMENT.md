@@ -34,6 +34,8 @@
    | `NEXT_PUBLIC_EXTENSION_IDS` | Chrome Web Store ID of the published extension (comma-separated if several). Defaults to the dev ID. |
 
    Do **not** add the service-role/secret key — the app doesn't use it.
+
+   Link previews (D-037) make outbound HTTPS requests from the server functions to the saved sites, GitHub's API and YouTube's oEmbed. Vercel allows this by default. GitHub's anonymous API limit is 60 requests an hour per server IP; when it's hit, previews fall back to the repository page's own tags.
 3. Deploy. Then add your domain under *Settings → Domains* and point DNS (A/CNAME) as Vercel instructs. Update Supabase Site URL/redirects to the final domain.
 
 ## 3. Browser extension

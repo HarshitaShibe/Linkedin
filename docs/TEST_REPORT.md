@@ -6,10 +6,11 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **150 / 150** passed (22 files) |
+| Unit | `npm test` | ✅ **151 / 151** passed (22 files) |
 | Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion, link source, link previews) | `npm run test:integration` | ✅ **99 / 99** passed (11 files) |
 | End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **18 / 18** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
+| Dependency audit | `npm audit` | ✅ 0 vulnerabilities |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
 | CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
 
@@ -313,3 +314,10 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
   - npm audit: 0 vulnerabilities.
   - Unused-code scan: no unused files.
   - `node --check` passes on every extension script.
+
+## 2026-12-08: clean icons, page images, background previews
+- Unit `extension-preview.test.ts`: each source gets its own icon name (LinkedIn, website, paper, GitHub, YouTube); unknown sources fall back to the website icon; no favicon URL ever reaches the preview.
+- Unit `link-metadata.test.ts`: GitHub API previews carry the repository's social image.
+- Unit `resource-preview.test.tsx`: `PreviewBackfill` asks for previews in batches of six, tries each item once and refreshes the page once when something was filled.
+- E2E: all 18 pass. The popup screenshots show the globe glyph for a website and the LinkedIn mark for a post.
+- Checked by hand in the browser: an older GitHub, MDN and YouTube item each got its image on the Library page, and the console stayed clean.

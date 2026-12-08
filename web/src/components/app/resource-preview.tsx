@@ -2,11 +2,13 @@
 
 /* eslint-disable @next/next/no-img-element -- remote preview images from arbitrary hosts; next/image would need every host allow-listed */
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { FileText, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { formatAuthors, hasPreviewContent, previewAspect, previewMeta, PREVIEW_TYPE_LABEL, type LinkPreview } from "@/lib/link-preview";
-import { refreshPostPreview } from "@/lib/actions/posts";
+import { backfillPreviews, refreshPostPreview } from "@/lib/actions/posts";
+import { useLibrary } from "./library-context";
 import { cn, formatDate } from "@/lib/utils";
 
 /**
@@ -123,4 +125,35 @@ export function ResourcePreviewPanel({
       </div>
     </section>
   );
+}
+
+type BackfillItem = { id: string; source: string | null; preview_fetched_at: string | null };
+
+/**
+ * Items saved before previews existed get one in the background, a few at a time, while they're
+ * on screen in a list. Each item is tried once; the page refreshes once at the end if any preview
+ * was found. LinkedIn items are never sent.
+ */
+export function PreviewBackfill({ posts }: { posts: BackfillItem[] }) {
+  const router = useRouter();
+  const { space } = useLibrary();
+  const tried = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!space.canEdit) return;
+    const pending = posts.filter((p) => !p.preview_fetched_at && p.source !== "linkedin" && !tried.current.has(p.id)).map((p) => p.id);
+    if (!pending.length) return;
+    pending.forEach((id) => tried.current.add(id));
+    (async () => {
+      let updated = 0;
+      for (let i = 0; i < pending.length; i += 6) {
+        const res = await backfillPreviews(pending.slice(i, i + 6));
+        if (!res.ok) break;
+        updated += res.data?.updated ?? 0;
+      }
+      if (updated) router.refresh();
+    })();
+  }, [posts, space.canEdit, router]);
+
+  return null;
 }

@@ -3,6 +3,7 @@ import { DEFAULT_APP_ORIGIN } from "./config.js";
 import {
   addTags,
   buildPreview,
+  SOURCE_GLYPHS,
   describePosition,
   LINKEDIN_PAGE_HEADINGS,
   linkedInPageKind,
@@ -60,7 +61,7 @@ async function currentTab() {
   if (params.get("url")) return { url: params.get("url"), tab: null, tabId: Number(params.get("tab")) || null };
   const named = Number(params.get("tab"));
   const tab = named ? await chrome.tabs.get(named).catch(() => null) : (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-  return { url: tab?.url ?? "", tab: tab ? { url: tab.url, title: tab.title, favIconUrl: tab.favIconUrl } : null, tabId: tab?.id ?? null };
+  return { url: tab?.url ?? "", tab: tab ? { url: tab.url, title: tab.title } : null, tabId: tab?.id ?? null };
 }
 
 /**
@@ -142,6 +143,13 @@ const COLOR_HEX = {
 };
 const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>';
 
+/** The preview's icon: the LinkedIn mark, or the source's outline glyph. */
+function setIcon(thumb, icon) {
+  thumb.className = icon === "linkedin" ? "thumb linkedin" : "thumb";
+  if (icon === "linkedin") thumb.textContent = "in";
+  else thumb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SOURCE_GLYPHS[icon] ?? SOURCE_GLYPHS.article}</svg>`;
+}
+
 function fillPreview(n, lookup, tab) {
   const preview = buildPreview(lookup, tab);
   slot(n, "source").textContent = preview.source;
@@ -151,25 +159,7 @@ function fillPreview(n, lookup, tab) {
   slot(n, "url").textContent = lookup.url;
   slot(n, "url").title = lookup.url;
 
-  const thumb = slot(n, "thumb");
-  const monogram = () => {
-    thumb.replaceChildren();
-    thumb.className = "thumb";
-    thumb.textContent = (lookup.host ?? "?").replace(/^www\./, "").charAt(0).toUpperCase() || "?";
-  };
-  if (preview.icon.type === "linkedin") {
-    thumb.classList.add("linkedin");
-    thumb.textContent = "in";
-  } else if (preview.icon.type === "favicon") {
-    const img = document.createElement("img");
-    img.alt = "";
-    img.referrerPolicy = "no-referrer";
-    img.addEventListener("error", monogram, { once: true });
-    img.src = preview.icon.src;
-    thumb.append(img);
-  } else {
-    thumb.textContent = preview.icon.letter;
-  }
+  setIcon(slot(n, "thumb"), preview.icon);
   return preview;
 }
 
@@ -405,13 +395,9 @@ async function enrichPreview(session, n, lookup, preview, form) {
     slot(n, "desc").textContent = p.description;
     slot(n, "desc").hidden = false;
   }
-  const thumb = slot(n, "thumb");
-  const iconSrc = p.github?.avatar ?? (thumb.querySelector("img") ? null : p.favicon);
-  if (iconSrc) {
-    const img = Object.assign(document.createElement("img"), { alt: "", referrerPolicy: "no-referrer", className: p.github?.avatar ? "avatar" : "" });
-    img.addEventListener("load", () => thumb.replaceChildren(img), { once: true });
-    img.src = iconSrc;
-  }
+  // The preview may know the type better than the host did (e.g. a paper on an unlisted site).
+  const typeIcon = { paper: "paper", github: "github", youtube: "youtube" }[p.type];
+  if (typeIcon) setIcon(slot(n, "thumb"), typeIcon);
   if (p.image) {
     const media = slot(n, "media");
     media.style.aspectRatio = p.type === "youtube" ? "16 / 9" : "1.91 / 1";

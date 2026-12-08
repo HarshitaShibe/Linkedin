@@ -43,7 +43,7 @@ It stores **the link and what you write**. It never reads page content, your Lin
 
 | Permission | Why |
 |---|---|
-| `activeTab` | Read the **URL, title and icon** of the current tab, only when you click the button or use the shortcut. The title and icon fill the preview and the suggested title; they are never used on LinkedIn, whose tab titles contain post text. |
+| `activeTab` | Read the **URL and title** of the current tab, only when you click the button or use the shortcut. The title fills the preview and the suggested title; it's never used on LinkedIn, whose tab titles contain post text. The preview's icon is a plain glyph for the source (website, paper, GitHub, YouTube, LinkedIn), not the site's favicon. |
 | `storage` | Keep the token and your last-used collection. |
 | `contextMenus` | The "Save to Postshelf" right-click item, everywhere on http(s) pages. |
 | `sidePanel` | Show the save flow in Chrome's side panel after a right-click. |

@@ -1,13 +1,16 @@
 // Pure helpers for the popup's preview card and tag input (unit-tested in web/src/lib/extension-preview.test.ts).
 //
 // What the preview may show, and where it comes from:
-//   - the cleaned link, host, LinkedIn kind, author handle and suggested title: from the web app's lookup;
-//   - the page title and favicon: from the browser's tab info (activeTab), only when the link
-//     being saved is the page open in that tab, and never for LinkedIn (its tab titles contain
-//     post text, which Postshelf doesn't collect).
-// Nothing is read from page content, so there is no post snippet or thumbnail.
+//   - the cleaned link, host, LinkedIn kind, author handle, suggested title and source: from the web app's lookup;
+//   - the page title: from the browser's tab info (activeTab), only when the link being saved is
+//     the page open in that tab, and never for LinkedIn (its tab titles contain post text, which
+//     Postshelf doesn't collect);
+//   - the icon: a plain glyph for the source (LinkedIn, website, paper, GitHub, YouTube), the same
+//     ones the web app uses, rather than site favicons or letters;
+//   - description, image and facts: from the web app's public preview (D-037), added by popup.js.
+// Nothing is read from the page itself.
 
-/** @typedef {{ url?: string, title?: string, favIconUrl?: string }} TabMeta */
+/** @typedef {{ url?: string, title?: string }} TabMeta */
 
 const MAX_TITLE = 200;
 
@@ -45,10 +48,20 @@ export function usableTab(lookup, tab) {
   return samePage(tab.url, lookup.url) || (lookup.originalUrl && samePage(tab.url, lookup.originalUrl)) ? tab : null;
 }
 
+const SOURCE_ICONS = ["linkedin", "article", "paper", "github", "youtube"];
+
+// Outline glyphs (Lucide, ISC licence), matching the web app's source badges.
+export const SOURCE_GLYPHS = {
+  article: '<circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />',
+  paper: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8M16 13H8M16 17H8" />',
+  github: '<path d="M6 3v12" /><circle cx="18" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M18 9a9 9 0 0 1-9 9" />',
+  youtube: '<circle cx="12" cy="12" r="10" /><path d="m10 8 6 4-6 4Z" />',
+};
+
 const KIND_LABELS = { post: "LinkedIn post", article: "LinkedIn article", newsletter: "LinkedIn newsletter", event: "LinkedIn event" };
 
 /**
- * @returns {{ source: string, title: string, titleIsFallback: boolean, suggestedTitle: string, icon: { type: "linkedin" } | { type: "favicon", src: string } | { type: "monogram", letter: string } }}
+ * @returns {{ source: string, title: string, titleIsFallback: boolean, suggestedTitle: string, titleFromTab: boolean, icon: "linkedin" | "article" | "paper" | "github" | "youtube" }}
  */
 export function buildPreview(lookup, tab) {
   const host = (lookup.host ?? "").replace(/^www\./, "");
@@ -62,10 +75,7 @@ export function buildPreview(lookup, tab) {
     if (lookup.author) source += ` · ${lookup.author}`;
   }
 
-  let icon;
-  if (isLinkedIn(lookup)) icon = { type: "linkedin" };
-  else if (usable?.favIconUrl && /^(https:|data:image\/)/i.test(usable.favIconUrl)) icon = { type: "favicon", src: usable.favIconUrl };
-  else icon = { type: "monogram", letter: (host.match(/[a-z0-9]/i)?.[0] ?? "?").toUpperCase() };
+  const icon = isLinkedIn(lookup) ? "linkedin" : SOURCE_ICONS.includes(lookup.source) ? lookup.source : "article";
 
   return {
     source,
