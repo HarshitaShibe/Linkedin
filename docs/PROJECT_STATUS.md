@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-06 (session 2)_
 
-**Overall:** Phases 1–3 are **implemented and tested locally**: the web app, the token API and the Chrome/Edge MV3 extension. Not deployed. Code is on GitHub (https://github.com/HarshitaShibe/Linkedin, **public**); CI is green ([first run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)).
+**Overall:** Phases 1–3 are **implemented and tested locally**: the web app, the token API and the Chrome/Edge MV3 extension. Not deployed. Code is on GitHub (https://github.com/HarshitaShibe/postshelf, **public**); CI is green ([first run](https://github.com/HarshitaShibe/postshelf/actions/runs/47519374755)).
 
 ## Nightly review: quick answers
 
@@ -93,7 +93,7 @@ _Last updated: 2026-12-06 (session 2)_
 ## Decisions / credentials needed from you
 
 1. **Product name & domain**: "LinkedIn" can't be in a product name (trademark). The working name is "Postshelf"; change it in `web/src/lib/site.ts` and `extension/manifest.json`. (D-010)
-2. ~~GitHub repository~~ ✅ Done: pushed to HarshitaShibe/Linkedin. Note that the repo is **public**; nothing secret is in it. If you'd rather keep it private, switch it in GitHub → Settings → Danger Zone. CI still runs on private repos (free minutes apply).
+2. ~~GitHub repository~~ ✅ Done: pushed to HarshitaShibe/postshelf. Note that the repo is **public**; nothing secret is in it. If you'd rather keep it private, switch it in GitHub → Settings → Danger Zone. CI still runs on private repos (free minutes apply).
 3. **Google OAuth**: a Google Cloud OAuth client (ID + secret), so I can test Google sign-in.
 4. **Deployment go-ahead**: Supabase + Vercel projects (free tiers are fine). I won't create accounts or deploy without your explicit approval.
 5. **Email sending**: an SMTP provider for production auth emails (the free tiers of Resend or Postmark are fine).

@@ -214,3 +214,8 @@ kbd { display: inline-block; padding: 0 4px; border: 1px solid var(--border); bo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
+
+/* Tag suggestions still appear as you type; hide the browser's own dropdown arrow on the field. */
+#tags::-webkit-calendar-picker-indicator {
+  display: none !important;
+}

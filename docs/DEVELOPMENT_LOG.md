@@ -54,7 +54,7 @@ See PROJECT_STATUS.md › Prioritised task list.
 - `extension/**` (manifest, background, popup, api client, config, icons, README)
 
 ### Tests executed
-Typecheck, lint, 38 unit, 29 integration, production build, 9/9 E2E against `next start` (see TEST_REPORT.md). Pushed to GitHub (HarshitaShibe/Linkedin), and the first CI run passed: both jobs, including the extension E2E on Linux.
+Typecheck, lint, 38 unit, 29 integration, production build, 9/9 E2E against `next start` (see TEST_REPORT.md). Pushed to GitHub (HarshitaShibe/postshelf), and the first CI run passed: both jobs, including the extension E2E on Linux.
 
 ### Issues hit
 - Docker Desktop stale sockets again at session start (same fix as session 1).
@@ -185,3 +185,9 @@ See PROJECT_STATUS.md › Prioritised task list.
 - **Images:** GitHub items show the repository's own social image. Older items get previews in the background in the Library and on the Overview (`backfillPreviews`, `PreviewBackfill`).
 - **Local environment:** Docker Desktop stopped (stale sockets, fixed as before). Then Windows reserved ports 54266–54665, which blocked Supabase. Fixed by reserving 54320–54329 for local use: `netsh int ipv4 add excludedportrange`, run in an admin shell with WinNAT stopped.
 - **Deep scan:** unit, integration, E2E, typecheck, lint, build; `npm audit` (0 vulnerabilities); browser console clean on the new pages; manual review of the fetcher, parsers, popup and content script. Fixed: the privacy page now says preview images load from their own site, and the extension README no longer mentions tab icons. Editor folders are ignored anywhere in the repo.
+
+## 2026-12-08: README, demo walkthrough, repository name
+- The README is rewritten around a ten-step demo walkthrough with real screenshots in `docs/images/`. `web/scripts/readme-screenshots.mjs` captures them from the local app and the extension (local only). The demo seed now uses real public links (arXiv, GitHub, YouTube, MDN) so their previews show, plus two filed posts so the Inbox has suggestions.
+- The repository is renamed from `Linkedin` to `postshelf` (GitHub redirects the old URL).
+- Popup: Edge's dropdown arrow on the tag field is hidden. Tag suggestions still appear as you type.
+- Extension README: the toolbar section describes the plain source icon, not the site's icon or initial.

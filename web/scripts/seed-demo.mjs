@@ -58,15 +58,18 @@ const web = (u) => ({ url: u, canonical_key: `url:${u.toLowerCase()}` });
 const posts = [
   { ...li("7390000000000000001"), title: "A practical guide to evaluating LLM apps", author_name: "Priya Raman", description: "Offline evals, golden sets and when to trust LLM-as-judge.", notes: "Use the golden-set idea for my capstone project.", collection: "AI & ML", tags: ["llm", "research"], fav: true, ago: 1 },
   { ...li("7390000000000000002"), title: "Fine-tuning vs RAG: what we learned shipping both", author_name: "Marco Bellini", description: "Cost, latency and accuracy trade-offs from production.", collection: "AI & ML", tags: ["llm"], ago: 3 },
-  { ...web("https://arxiv.org/abs/2401.00001"), title: "Scaling laws for retrieval-augmented models", author_name: null, description: "Paper shared in a LinkedIn thread.", notes: "Section 4 has the useful plots.", collection: "AI & ML", tags: ["research"], ago: 8 },
+  { ...web("https://arxiv.org/abs/1706.03762"), title: "Attention Is All You Need", author_name: null, description: "The transformer paper, shared in a LinkedIn thread.", notes: "Section 4 has the useful plots.", collection: "AI & ML", tags: ["research"], ago: 1 },
   { ...li("7390000000000000003"), title: "10 Python tricks I wish I knew earlier", author_name: "Aisha Khan", description: null, collection: "AI & ML", tags: ["python"], ago: 12, opened: 2 },
   { ...li("7390000000000000004"), title: "How I prepared for system design interviews in 6 weeks", author_name: "Rahul Verma", description: "Week-by-week plan with resources.", notes: "Start with the caching chapter.", collection: "Career", tags: ["interview"], fav: true, ago: 5, opened: 1 },
   { ...li("7390000000000000005"), title: "Negotiating your first offer", author_name: "Emily Chen", description: "Scripts that worked for new grads.", collection: "Career", tags: [], ago: 20 },
   { ...li("7390000000000000006"), title: "Why we raised prices 3x and churn went down", author_name: "Tom Becker", description: "Value metric, packaging and how we told customers.", collection: "Founder notes", tags: ["pricing"], ago: 2 },
-  { ...web("https://www.ycombinator.com/library/example-pricing"), title: "Pricing your first B2B product", author_name: null, description: null, collection: "Founder notes", tags: ["pricing"], ago: 30 },
+  { ...web("https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching"), title: "HTTP caching", author_name: null, description: null, collection: "Founder notes", tags: ["productivity"], ago: 30 },
+  { ...web("https://www.youtube.com/watch?v=zjkBMFhNj_g"), title: "Intro to Large Language Models", author_name: null, description: null, collection: "AI & ML", tags: ["llm"], ago: 0.5 },
   { ...li("7390000000000000007"), title: "My deep work routine as a PhD student", author_name: "Lena Fischer", description: "Time blocks, reading lists and saying no.", tags: ["productivity", "research"], ago: 0 },
   { ...li("7390000000000000008"), title: "Open-source datasets for Indian languages", author_name: "Karthik S", description: null, tags: [], ago: 0 },
-  { ...web("https://github.com/example/awesome-agents"), title: "Awesome agents: a curated list", author_name: null, description: "Frameworks and papers on LLM agents.", tags: ["llm"], ago: 1 },
+  { ...web("https://github.com/microsoft/generative-ai-for-beginners"), title: "Generative AI for beginners", author_name: null, description: null, tags: ["llm"], ago: 0.2 },
+  { ...li("7390000000000000010"), title: "Building tokenizers for low-resource languages", author_name: "Karthik S", description: "What changed when we trained on Tamil and Marathi.", collection: "AI & ML", tags: ["llm"], ago: 15 },
+  { ...li("7390000000000000011"), title: "What I wish I knew before my PhD interviews", author_name: "Lena Fischer", description: null, collection: "Career", tags: ["interview"], ago: 18 },
   { ...li("7390000000000000009"), title: "Old hiring post", author_name: "Recruiter Co", description: null, archived: true, ago: 60 },
 ];
 

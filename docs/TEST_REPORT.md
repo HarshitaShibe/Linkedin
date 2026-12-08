@@ -12,7 +12,7 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 | Production build | `npm run build` | ✅ 22 routes compiled |
 | Dependency audit | `npm audit` | ✅ 0 vulnerabilities |
 | Generated DB types vs DB | `supabase gen types … \| diff` | ✅ in sync |
-| CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/Linkedin/actions/runs/47519374755)) |
+| CI on GitHub | `.github/workflows/ci.yml` | ✅ green on first push: both jobs, including the extension E2E on Linux bundled Chromium ([run](https://github.com/HarshitaShibe/postshelf/actions/runs/47519374755)) |
 
 ## What is covered
 
