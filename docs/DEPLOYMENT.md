@@ -153,7 +153,7 @@ Practise a restore into a spare free project once, so you know it works before y
 - [ ] Google OAuth client created and consent screen published
 - [ ] Smoke test passed on the live site
 - [ ] Backup secrets added and one backup run succeeded
-- [ ] Privacy policy finalised: it needs a contact email for privacy requests (it's marked as a draft until then)
+- [x] Privacy policy finalised, with a contact email for privacy requests
 - [ ] Extension submitted to Edge Add-ons (and the Chrome Web Store, if you approve the $5)
 - [ ] `NEXT_PUBLIC_EXTENSION_IDS` set to the store IDs after approval
 - [ ] The product name is final (D-010). Changing it after store approval means a new review.

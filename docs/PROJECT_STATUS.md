@@ -84,7 +84,7 @@ _Last updated: 2026-12-06 (session 2)_
 - The multi-tag filter uses "any of" semantics (documented in the UI).
 - Title suggestions for `/pulse/` articles can include the author's name (slug heuristic).
 - Custom ordering is per page (move up/down within the visible page).
-- The privacy page is a draft.
+- The privacy page is final, with a contact email for privacy requests (11 Dec 2026).
 - The extension's toolbar-click path (activeTab reading the tab URL) is checked by hand only. E2E opens the popup with `?url=`, the same path the context menu uses.
 - Local machine only:
   - Playwright's bundled Chromium won't start on this Windows Insider build, so the extension E2E runs here with `E2E_EXTENSION_CHANNEL=msedge`. CI on Linux uses the bundled Chromium.
