@@ -9,3 +9,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Extension store builds (node extension/build.mjs)
+extension/dist/

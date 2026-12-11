@@ -60,9 +60,18 @@ Because of this script, Chrome shows the extension as able to "read and change y
 
 ## Before publishing
 
-1. Add your production origin (e.g. `https://app.example.com`) to `ALLOWED_ORIGINS` and `DEFAULT_APP_ORIGIN` in `src/config.js`, and to `host_permissions` and `externally_connectable.matches` in `manifest.json`. Remove the localhost entries from the store build.
-2. The Chrome Web Store assigns its own ID. Add it to `NEXT_PUBLIC_EXTENSION_IDS` in the web app (comma separated), and remove `"key"` from the manifest you upload.
-3. Bump `version` and zip the folder (excluding this README if you like).
+Don't edit `manifest.json` or `src/config.js` by hand for a release. Build the store version instead:
+
+```powershell
+node extension/build.mjs --origin https://<your-app>.vercel.app
+```
+
+It writes `extension/dist/postshelf-<version>/` and a `.zip` for the stores:
+- only your origin is allowed, so localhost is gone from the manifest and the config;
+- the dev `key` is removed, so each store assigns its own ID;
+- it fails if any file still mentions a local address.
+
+Add `--keep-key` to try the build unpacked under the dev ID first. Bump `version` in `manifest.json` for every store update. After approval, put each store's ID in `NEXT_PUBLIC_EXTENSION_IDS` in the web app (comma-separated). Store texts, permission reasons and images are in [docs/STORE_LISTING.md](../docs/STORE_LISTING.md).
 
 ## Tests
 

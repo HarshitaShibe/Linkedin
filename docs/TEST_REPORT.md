@@ -6,7 +6,7 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 |---|---|---|
 | Typecheck | `npm run typecheck` | ✅ 0 errors (TS strict) |
 | Lint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit | `npm test` | ✅ **151 / 151** passed (22 files) |
+| Unit | `npm test` | ✅ **154 / 154** passed (23 files) |
 | Integration (RLS, account deletion, API tokens, sharing, workspaces, inbox, search, edit times, pins, private notes and discussion, link source, link previews) | `npm run test:integration` | ✅ **99 / 99** passed (11 files) |
 | End-to-end | `E2E_BASE_URL=http://localhost:3100 E2E_EXTENSION_CHANNEL=msedge npx playwright test` against `next start` | ✅ **18 / 18** passed (latest run against the dev server on :3000; earlier runs on the production build) |
 | Production build | `npm run build` | ✅ 22 routes compiled |
@@ -321,3 +321,15 @@ _Last run: 2026-12-07, Windows 11, Node 22.17, local Supabase (Postgres 17.12), 
 - Unit `resource-preview.test.tsx`: `PreviewBackfill` asks for previews in batches of six, tries each item once and refreshes the page once when something was filled.
 - E2E: all 18 pass. The popup screenshots show the globe glyph for a website and the LinkedIn mark for a post.
 - Checked by hand in the browser: an older GitHub, MDN and YouTube item each got its image on the Library page, and the console stayed clean.
+
+## 2026-12-11: launch tooling
+- Unit `extension-build.test.ts`:
+  - the store build allows only the given origin, has no dev key, and mentions no local address in any file;
+  - the zip unpacks;
+  - `--keep-key` keeps the key;
+  - bad origins (http, a path, a port, not a URL, missing) are refused;
+  - the source folder is untouched.
+- By hand:
+  - the store build loads in Edge with no errors and opens on "Connect your library";
+  - the backup workflow's encrypt → decrypt round trip gives back the original files.
+- Not tested yet: the backup workflow's dumps against a real Supabase project. They run once the secrets exist; use **Run workflow** once.

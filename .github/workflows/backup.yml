@@ -1,0 +1,81 @@
+name: Database backup
+
+# A nightly, encrypted copy of the production database, kept as a workflow artifact for 30 days.
+# The Supabase Free plan has no downloadable backups, so this is the backup.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     the "Session pooler" connection string from Supabase (Connect → Session pooler),
+#                       with the database password filled in. GitHub's runners have no IPv6, so the
+#                       direct db.<ref>.supabase.co address won't work.
+#   BACKUP_PASSPHRASE   a long random passphrase. Keep a copy in your password manager:
+#                       without it the backups can't be opened.
+# Until both are set, the job does nothing.
+#
+# The repository is public, so its artifacts can be downloaded by others: that's why the dump is
+# encrypted (AES-256, gpg) before it's uploaded. Restore steps are in docs/DEPLOYMENT.md.
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 02:00 India time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        id: ready
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "SUPABASE_DB_URL or BACKUP_PASSPHRASE isn't set; skipping the backup."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: supabase/setup-cli@v1
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          version: latest
+
+      - name: Dump roles, schema and data
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          mkdir backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f backup/roles.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy -f backup/data.sql
+          # Accounts live in the auth schema; keep them too, so a restore keeps everyone's sign-in.
+          supabase db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy --schema auth -f backup/auth-data.sql
+          ls -la backup
+          # Fail rather than upload an empty backup.
+          test -s backup/schema.sql && grep -q "saved_posts" backup/schema.sql
+
+      - name: Encrypt
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          name="postshelf-db-$(date -u +%Y-%m-%dT%H%M)Z"
+          tar -czf "$name.tar.gz" backup
+          printf '%s' "$BACKUP_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 -o "$name.tar.gz.gpg" "$name.tar.gz"
+          rm -rf backup "$name.tar.gz"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error

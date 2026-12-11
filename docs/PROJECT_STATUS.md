@@ -13,7 +13,7 @@ _Last updated: 2026-12-06 (session 2)_
 | Are migrations applied correctly? | ✅ 14 migrations apply cleanly on a fresh local Postgres 17, and the generated types match the DB |
 | Are RLS policies tested? | ✅ 92 integration tests with real users through the real API (RLS, account deletion, API tokens, sharing, workspaces, pins, private notes and discussion, link source) |
 | Are completed features functional? | ✅ Verified end-to-end in a real browser, including the real extension loaded into Edge (see TEST_REPORT) |
-| Are tests passing? | ✅ 151 unit · 99 integration · 18 E2E (incl. link previews, saving from LinkedIn feed/profile/company pages, and the redesigned popup states) · typecheck · lint · build |
+| Are tests passing? | ✅ 154 unit · 99 integration · 18 E2E (incl. link previews, saving from LinkedIn feed/profile/company pages, and the redesigned popup states) · typecheck · lint · build |
 | Is PROJECT_STATUS.md updated? | ✅ This file |
 | Blockers needing your input? | ⚠️ See "Decisions / credentials needed" below. None of them block local development |
 

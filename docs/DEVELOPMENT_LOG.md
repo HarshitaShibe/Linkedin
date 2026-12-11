@@ -191,3 +191,10 @@ See PROJECT_STATUS.md › Prioritised task list.
 - The repository is renamed from `Linkedin` to `postshelf` (GitHub redirects the old URL).
 - Popup: Edge's dropdown arrow on the tag field is hidden. Tag suggestions still appear as you type.
 - Extension README: the toolbar section describes the plain source icon, not the site's icon or initial.
+
+## 2026-12-11: ready for a public launch on vercel.app
+- Target: public launch on a free `vercel.app` address, with no custom domain (your choice).
+- **`extension/build.mjs`** builds the store zip for a production origin. Only that origin is allowed, the dev key is removed, and the build fails if any file still mentions a local address. `--keep-key` makes a build to try unpacked. The source folder isn't changed.
+- **`.github/workflows/backup.yml`** makes a nightly database dump: roles, schema, data and auth accounts. It's encrypted with AES-256 before upload, because the repository is public, and kept for 30 days. It does nothing until its two secrets exist.
+- **`docs/DEPLOYMENT.md`** is rewritten as a step-by-step launch guide for this setup. It covers email without a domain (Gmail app password or Brevo; Resend needs a domain) and Google sign-in on a `vercel.app` address. Correction: Chrome can't install from the Edge store, though Edge can install from the Chrome Web Store.
+- **`docs/STORE_LISTING.md`** has the store texts, permission reasons and privacy answers. **`web/scripts/store-images.mjs`** makes the 1280×800 screenshots and the 440×280 promo tile.

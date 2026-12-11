@@ -14,7 +14,7 @@ File them into collections, tag them, add your own notes, and find them again in
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-3ECF8E?logo=supabase&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Extension](https://img.shields.io/badge/Chrome%20%2F%20Edge-Manifest%20V3-4285F4?logo=googlechrome&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-151%20unit%20%C2%B7%2099%20integration%20%C2%B7%2018%20E2E-success)
+![Tests](https://img.shields.io/badge/tests-154%20unit%20%C2%B7%2099%20integration%20%C2%B7%2018%20E2E-success)
 
 [Demo walkthrough](#demo-walkthrough) · [Features](#features) · [Browser extension](#browser-extension) · [Privacy](#privacy-by-design) · [Run it locally](#run-it-locally) · [Docs](#documentation)
 
@@ -326,7 +326,7 @@ Never edit a migration that has been applied to production; add a new one.
 
 | Check | Result |
 |---|---|
-| Unit tests (Vitest) | ✅ 151 passed |
+| Unit tests (Vitest) | ✅ 154 passed |
 | Integration tests: RLS, tokens, sharing, workspaces, search, previews (real local Supabase) | ✅ 99 passed |
 | End-to-end tests (Playwright, including the real extension) | ✅ 18 passed |
 | Typecheck, lint, production build, `npm audit` | ✅ clean |
@@ -337,7 +337,11 @@ CI runs all of this on every push. The full report is in [TEST_REPORT.md](docs/T
 
 ## Deployment
 
-Nothing is deployed yet. Postshelf is built for **Vercel + Supabase**, and it can start on their free plans. The extension can go on the Edge Add-ons store for free, or the Chrome Web Store for a one-time $5 fee. The steps and security checklist are in [DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Nothing is deployed yet. The plan is a public launch on a free `vercel.app` address, with Supabase's free plan, nightly encrypted backups through GitHub Actions, and the extension on the Edge Add-ons store (free) and optionally the Chrome Web Store ($5 once).
+
+- [DEPLOYMENT.md](docs/DEPLOYMENT.md): the step-by-step launch guide and checklists
+- [STORE_LISTING.md](docs/STORE_LISTING.md): store texts, permission reasons, privacy answers and images
+- `node extension/build.mjs --origin https://<app>`: builds the store zip for your address
 
 ---
 
@@ -345,12 +349,12 @@ Nothing is deployed yet. Postshelf is built for **Vercel + Supabase**, and it ca
 
 ```
 web/          Next.js app: pages in src/app, UI in src/components, server code in src/server, shared helpers in src/lib
-  scripts/    DB type generation, the local demo seed and the README screenshots
+  scripts/    DB type generation, the local demo seed, README screenshots and store images
   tests/      integration (tests/integration) and E2E (tests/e2e); unit tests sit next to the code
-extension/    Chrome / Edge MV3 extension
+extension/    Chrome / Edge MV3 extension (build.mjs makes the store build)
 supabase/     local stack config and SQL migrations
 docs/         status, architecture, decisions, test report, log, deployment, UX audit, README images
-.github/      CI workflow
+.github/      CI and the nightly encrypted database backup
 ```
 
 ## Documentation
@@ -361,7 +365,8 @@ docs/         status, architecture, decisions, test report, log, deployment, UX 
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, data model, security model |
 | [DECISIONS.md](docs/DECISIONS.md) | Technical decisions and their reasons |
 | [TEST_REPORT.md](docs/TEST_REPORT.md) | Latest test results |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production setup, deployment and security checklists |
+| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | Launch guide, backups, launch and security checklists |
+| [STORE_LISTING.md](docs/STORE_LISTING.md) | Extension store texts, permissions, privacy answers and images |
 | [UX_AUDIT.md](docs/UX_AUDIT.md) | Product UX audit and the fixes made |
 | [DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) | Session-by-session log |
 | [extension/README.md](extension/README.md) | The extension in detail: permissions, connection, behaviour |
