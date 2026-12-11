@@ -47,7 +47,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.ready.outputs.ok == 'true'
         with:
-          version: latest
+          version: 3.5.0 # pinned like ci.yml: resolving "latest" can hit GitHub API rate limits
 
       - name: Dump roles, schema and data
         if: steps.ready.outputs.ok == 'true'
